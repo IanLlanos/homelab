@@ -175,6 +175,9 @@ class TestPieces(Base):
 
     def test_live_pages_menus_logos_and_event_links(self):
         self.assertTrue(news.LIVE_TITLE_RE.search("Boston Celtics @ Dallas Mavericks: Live game updates, stats, play-by-play"))
+        self.assertTrue(news.LIVE_TITLE_RE.search("The top photos of the day by AP's photojournalists"))
+        self.assertTrue(news.SKIP_LINK_RE.search("https://apnews.com/hub/india"))
+        self.assertFalse(news.SKIP_LINK_RE.search("https://apnews.com/article/india-election-results-2026"))
         self.assertFalse(news.LIVE_TITLE_RE.search("Musicians who live in Deep Ellum"))
         real = "The Dallas City Council voted on Wednesday to expand the program to every district in the city."
         self.assertEqual(news.lede(["Search Query", "for Search", "Search Home", real]), real)

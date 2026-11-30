@@ -29,9 +29,11 @@ BROWSER_HEADERS = {
 # Hard paywalls: Google News local results from these never have readable text.
 PAYWALLED = {"The New York Times", "The Washington Post", "The Wall Street Journal",
              "The Dallas Morning News", "Bloomberg", "Bloomberg.com", "Financial Times"}
-SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live|event|events|calendar|tickets)/|sponsored|[/?&]page[/=]\d+", re.I)
+SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live|event|events|calendar|tickets|hub|topic|topics|tag|tags"
+                          r"|gallery|galleries|photo-gallery|photos)/|sponsored|[/?&]page[/=]\d+", re.I)
 # Live blogs and game trackers have no article text to reprint.
-LIVE_TITLE_RE = re.compile(r"\blive (?:game )?(?:updates|blog|coverage|scores?)\b|play-by-play|how to watch", re.I)
+LIVE_TITLE_RE = re.compile(r"\blive (?:game )?(?:updates|blog|coverage|scores?)\b|play-by-play|how to watch"
+                           r"|photos of the (?:day|week)|^in photos\b|photo gallery", re.I)
 # Site-wide default share images (an outlet's logo) aren't story photos.
 LOGO_IMG_RE = re.compile(r"logo|placeholder|fallback|default[-_]?(?:image|share|og|thumb)|site[-_]?image", re.I)
 # Not real stories: listing pages ("Page 4") and posts left in a CMS as tests.
@@ -413,4 +415,7 @@ def add_full_text(chosen, cfg):
 
     with ThreadPoolExecutor(max_workers=cfg["fetch_workers"]) as pool:
         list(pool.map(work, stories))
+    # A two-word "headline" with nothing behind it ("India") is a topic page.
+    for key, lst in chosen.items():
+        chosen[key] = [s for s in lst if s.get("summary") or s.get("paragraphs") or len(s["title"].split()) > 3]
     return errors
