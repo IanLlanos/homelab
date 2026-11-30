@@ -7,7 +7,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -114,6 +114,22 @@ class TestPieces(Base):
                                   self.cfg, datetime(2000, 1, 1, tzinfo=timezone.utc))
         self.assertEqual([i["source"] for i in gn], ["KERA News"])
         self.assertEqual(pol, [])
+
+    def test_feed_retries_with_browser_headers(self):
+        feed = ('<?xml version="1.0"?><rss version="2.0"><channel><title>g</title>'
+                '<item><title>A story</title><link>https://www.theguardian.com/us-news/x</link></item>'
+                "</channel></rss>")
+        seen = []
+
+        def get(url, headers=None, **kw):
+            seen.append(headers["User-Agent"])
+            return fakes.Resp(feed) if "Chrome" in headers["User-Agent"] else fakes.Resp("no", status=403)
+
+        with mock.patch.object(news.requests, "get", get):
+            items = news.fetch_feed({"name": "The Guardian", "kind": "rss", "section": "national", "url": "u"},
+                                    self.cfg, datetime(2000, 1, 1, tzinfo=timezone.utc))
+        self.assertEqual(len(seen), 2)
+        self.assertEqual([i["title"] for i in items], ["A story"])
 
     def test_structured_data_and_feed_body_fallbacks(self):
         body = " ".join(fakes.PARAS)

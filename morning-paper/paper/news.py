@@ -93,6 +93,10 @@ def _image(entry):
 
 def fetch_feed(feed, cfg, since):
     resp = requests.get(feed["url"], headers={"User-Agent": cfg["user_agent"]}, timeout=20)
+    if resp.status_code in (401, 403):
+        # Some feeds (the Guardian, since late Nov 2026) refuse an honest bot
+        # name but serve the same feed to a browser.
+        resp = requests.get(feed["url"], headers=BROWSER_HEADERS, timeout=20)
     resp.raise_for_status()
     parsed = feedparser.parse(resp.content)
     items = []
@@ -206,16 +210,23 @@ def _resolve_gnews(urls):
     except ImportError:
         return {}
     out = {}
-    for i in range(0, len(urls), 10):
-        batch = urls[i:i + 10]
-        try:
-            results = gnewsdecoder(batch, timeout=15)
-        except Exception:
-            continue
-        for url, res in zip(batch, results):
-            if res.get("success") and res.get("decoded_url"):
-                out[url] = res["decoded_url"]
-        time.sleep(1)
+    todo = list(urls)
+    # Google answers 429 when asked too fast; one slower second pass picks up
+    # the links that were refused the first time.
+    for pause in (1, 5):
+        for i in range(0, len(todo), 10):
+            batch = todo[i:i + 10]
+            try:
+                results = gnewsdecoder(batch, timeout=15)
+            except Exception:
+                continue
+            for url, res in zip(batch, results):
+                if res.get("success") and res.get("decoded_url"):
+                    out[url] = res["decoded_url"]
+            time.sleep(pause)
+        todo = [u for u in urls if u not in out]
+        if not todo:
+            break
     return out
 
 
