@@ -157,6 +157,18 @@ class TestPieces(Base):
         self.assertEqual(news._image({"content": [{"value": tiny + pixel + photo}]}),
                          "https://media.npr.org/assets/img/a.jpg?s=600&c=85")
 
+    def test_junk_titles_boilerplate_and_encoding(self):
+        for junk in ("Page 4", "TEST - FC Dallas Advances", "Untitled"):
+            self.assertTrue(news.JUNK_TITLE_RE.search(junk), junk)
+        for real in ("Test scores rise in Dallas ISD", "Homeless shelters expand", "Page turners for winter"):
+            self.assertFalse(news.JUNK_TITLE_RE.search(real), real)
+        banner = ("Audio By Carbonatix Wherever We're Needed. We're There. Help us raise $25,000 by "
+                  "December 31 to keep independent local journalism going strong in 2027.")
+        self.assertEqual(news.drop_boilerplate([banner, "The council voted 9-6."]), ["The council voted 9-6."])
+        page = mock.Mock(headers={"Content-Type": "text/html"}, content="Texas \u2014 Entering".encode(),
+                         apparent_encoding="utf-8")
+        self.assertEqual(news.decode_page(page), "Texas \u2014 Entering")
+
     def test_structured_data_and_feed_body_fallbacks(self):
         body = " ".join(fakes.PARAS)
         page = ('<html><head><script type="application/ld+json">'

@@ -29,7 +29,15 @@ BROWSER_HEADERS = {
 # Hard paywalls: Google News local results from these never have readable text.
 PAYWALLED = {"The New York Times", "The Washington Post", "The Wall Street Journal",
              "The Dallas Morning News", "Bloomberg", "Bloomberg.com", "Financial Times"}
-SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live)/|sponsored", re.I)
+SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live)/|sponsored|[/?&]page[/=]\d+", re.I)
+# Not real stories: listing pages ("Page 4") and posts left in a CMS as tests.
+JUNK_TITLE_RE = re.compile(r"^\s*(?i:page\s*\d+|untitled|home(?:page)?)\s*$|^\s*TEST\b|^\s*(?i:test)\s*[-\u2013\u2014:|]")
+# Donation banners, newsletter pitches and audio-player labels that article
+# extraction sometimes keeps as the first paragraph.
+BOILER_RE = re.compile(
+    r"help us raise|audio by carbonatix|wherever we.re needed|support (?:our|independent|local) (?:local )?journalism"
+    r"|donate (?:today|now)|become a (?:member|subscriber)|sign up for (?:our|the) .{0,40}newsletter"
+    r"|subscribe to (?:our|the) .{0,40}newsletter|this (?:article|story) (?:first|originally) appeared", re.I)
 MIN_TEXT = 400  # characters; anything shorter is a teaser or a failed extraction
 PARA_SPLIT_RE = re.compile(r"</p\s*>|<br\s*/?>\s*<br\s*/?>|</h[1-6]>|</li>", re.I)
 LDJSON_RE = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.I | re.S)
@@ -49,10 +57,26 @@ def html_paragraphs(raw):
     return [p for p in paras if len(p) > 1]
 
 
+def drop_boilerplate(paras):
+    """Remove donation banners and similar non-story paragraphs."""
+    return [p for p in paras if not (len(p) < 600 and BOILER_RE.search(p))]
+
+
+def decode_page(resp):
+    """Page text in the right encoding. requests falls back to Latin-1 when the
+    server names no charset, which turns UTF-8 dashes and quotes into junk."""
+    if "charset=" in resp.headers.get("Content-Type", "").lower():
+        return resp.text
+    try:
+        return resp.content.decode("utf-8")
+    except UnicodeDecodeError:
+        return resp.content.decode(resp.apparent_encoding or "latin-1", "replace")
+
+
 def _feed_body(entry):
     """Some feeds (Axios, WordPress sites) carry the whole article. Use it when they do."""
     for content in entry.get("content") or []:
-        paras = html_paragraphs(content.get("value", ""))
+        paras = drop_boilerplate(html_paragraphs(content.get("value", "")))
         if sum(len(p) for p in paras) >= MIN_TEXT:
             return paras
     return []
@@ -121,7 +145,7 @@ def fetch_guardian(feed, cfg, since):
     for res in resp.json().get("response", {}).get("results", []):
         fields = res.get("fields") or {}
         title, link = clean_text(res.get("webTitle")), res.get("webUrl")
-        if not title or not link or SKIP_LINK_RE.search(link):
+        if not title or not link or SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title):
             continue
         try:
             published = datetime.fromisoformat(res["webPublicationDate"].replace("Z", "+00:00"))
@@ -163,8 +187,8 @@ def fetch_feed(feed, cfg, since):
                 source = outlet
             if outlet in PAYWALLED:
                 continue
-        if SKIP_LINK_RE.search(link):
-            continue  # videos, podcasts, live blogs and ads have no article text
+        if SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title):
+            continue  # videos, podcasts, live blogs, ads, listing pages and test posts
         published = _published(entry)
         if published and published < since:
             continue
@@ -316,8 +340,8 @@ def _article(item, cfg):
     resp.raise_for_status()
     if resp.status_code == 202:  # AWS WAF answers bots with a script-only challenge page
         raise RuntimeError(f"bot check page (HTTP 202) for url: {item['link']}")
-    doc = resp.text
-    paras = extract_paragraphs(doc, item["link"])
+    doc = decode_page(resp)
+    paras = drop_boilerplate(extract_paragraphs(doc, item["link"]))
     meta = trafilatura.extract_metadata(doc, default_url=item["link"])
     return {
         "paragraphs": paras,
