@@ -96,6 +96,7 @@ http://paper.lan {
 | Key | Default | What it does |
 |---|---|---|
 | `token` | none | Shared secret for `POST /api/location` and `POST /api/build`. Required for location updates. |
+| `guardian_api_key` | none | Free key from [open-platform.theguardian.com](https://open-platform.theguardian.com/access/). Guardian stories come from their API with full text; without a key they come via Google News (summary and link). The Guardian's RSS answers 403 to the server. |
 | `discord_webhook_url` | none | Where build failures go |
 | `build_time` | `06:00` | Daily build time, Central |
 | `paper_name`, `motto` | The Morning Ledger | Masthead text |

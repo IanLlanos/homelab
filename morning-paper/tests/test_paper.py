@@ -115,21 +115,39 @@ class TestPieces(Base):
         self.assertEqual([i["source"] for i in gn], ["KERA News"])
         self.assertEqual(pol, [])
 
-    def test_feed_retries_with_browser_headers(self):
-        feed = ('<?xml version="1.0"?><rss version="2.0"><channel><title>g</title>'
-                '<item><title>A story</title><link>https://www.theguardian.com/us-news/x</link></item>'
-                "</channel></rss>")
-        seen = []
+    def test_guardian_api_and_fallback(self):
+        feed = {"section": "national", "name": "The Guardian", "kind": "guardian",
+                "query": {"section": "us-news"}, "fallback": "https://news.google.com/rss/search?q=g"}
+        body = "".join(f"<p>{p}</p>" for p in fakes.PARAS)
+        api = {"response": {"results": [
+            {"webTitle": "Full story", "webUrl": "https://www.theguardian.com/us-news/2026/nov/29/a",
+             "webPublicationDate": "2099-01-01T05:00:00Z",
+             "fields": {"trailText": "<strong>Teaser</strong>", "body": body, "thumbnail": "https://i.guim.co.uk/t.jpg"}},
+            {"webTitle": "Old story", "webUrl": "https://www.theguardian.com/us-news/old",
+             "webPublicationDate": "1999-01-01T05:00:00Z", "fields": {}},
+        ]}}
+        calls = []
 
-        def get(url, headers=None, **kw):
-            seen.append(headers["User-Agent"])
-            return fakes.Resp(feed) if "Chrome" in headers["User-Agent"] else fakes.Resp("no", status=403)
+        def get(url, params=None, headers=None, **kw):
+            calls.append((url, params))
+            if "guardianapis" in url:
+                return fakes.Resp(json.dumps(api), ctype="application/json")
+            return fakes.Resp('<?xml version="1.0"?><rss version="2.0"><channel><title>g</title>'
+                              '<item><title>Via Google - The Guardian</title><link>https://news.google.com/x</link>'
+                              '<source url="https://theguardian.com">The Guardian</source></item></channel></rss>')
 
+        since = datetime(2000, 1, 1, tzinfo=timezone.utc)
         with mock.patch.object(news.requests, "get", get):
-            items = news.fetch_feed({"name": "The Guardian", "kind": "rss", "section": "national", "url": "u"},
-                                    self.cfg, datetime(2000, 1, 1, tzinfo=timezone.utc))
-        self.assertEqual(len(seen), 2)
-        self.assertEqual([i["title"] for i in items], ["A story"])
+            items = news.fetch_feed(feed, {**self.cfg, "guardian_api_key": "k"}, since)
+            self.assertEqual([i["title"] for i in items], ["Full story"])
+            self.assertEqual(items[0]["summary"], "Teaser")
+            self.assertGreaterEqual(len(items[0]["paragraphs"]), 3)
+            self.assertEqual(calls[0][1]["section"], "us-news")
+            self.assertEqual(calls[0][1]["api-key"], "k")
+            calls.clear()
+            items = news.fetch_feed(feed, {k: v for k, v in self.cfg.items() if k != "guardian_api_key"}, since)
+        self.assertEqual(calls[0][0], feed["fallback"])
+        self.assertEqual([i["title"] for i in items], ["Via Google"])
 
     def test_structured_data_and_feed_body_fallbacks(self):
         body = " ".join(fakes.PARAS)

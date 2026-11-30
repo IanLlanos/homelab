@@ -81,7 +81,7 @@ def rss(section, source, n_start, image_base):
 def make_get(image_base="http://127.0.0.1:8799/img", fail=()):
     """A fake requests.get. `fail` lists URL substrings that should error."""
     from paper.sources import FEEDS, DALLAS_LOCAL
-    lookup = {f["url"]: f for f in FEEDS + DALLAS_LOCAL}
+    lookup = {f.get("url") or f["fallback"]: f for f in FEEDS + DALLAS_LOCAL}
 
     def get(url, params=None, headers=None, timeout=None, **kw):
         for bad in fail:

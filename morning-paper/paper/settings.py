@@ -22,6 +22,9 @@ DEFAULTS = {
     # Shared secret for POST /api/location and POST /api/build.
     "token": "",
     "discord_webhook_url": "",
+    # Free key from https://open-platform.theguardian.com/access/ (Guardian
+    # stories with full text). Without it they come via Google News.
+    "guardian_api_key": "",
     # Feed errors in one build before Discord gets a warning.
     "feed_error_warn": 4,
     "retention_days": 30,

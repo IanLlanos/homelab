@@ -91,12 +91,47 @@ def _image(entry):
     return m.group(1) if m else None
 
 
+GUARDIAN_API = "https://content.guardianapis.com/search"
+
+
+def fetch_guardian(feed, cfg, since):
+    """Stories from the Guardian's Content API, with the full text included."""
+    key = cfg.get("guardian_api_key")
+    if not key:
+        return fetch_feed({**feed, "kind": "gnews", "url": feed["fallback"]}, cfg, since)
+    params = {"api-key": key, "type": "article", "order-by": "newest", "page-size": 20,
+              "from-date": since.date().isoformat(), "show-fields": "trailText,body,thumbnail",
+              **feed.get("query", {})}
+    resp = requests.get(GUARDIAN_API, params=params, headers={"User-Agent": cfg["user_agent"]}, timeout=20)
+    resp.raise_for_status()
+    items = []
+    for res in resp.json().get("response", {}).get("results", []):
+        fields = res.get("fields") or {}
+        title, link = clean_text(res.get("webTitle")), res.get("webUrl")
+        if not title or not link or SKIP_LINK_RE.search(link):
+            continue
+        try:
+            published = datetime.fromisoformat(res["webPublicationDate"].replace("Z", "+00:00"))
+        except (KeyError, ValueError):
+            published = None
+        if published and published < since:
+            continue
+        body = html_paragraphs(fields.get("body"))
+        summary = clean_text(fields.get("trailText")) or " ".join(body[:3])
+        items.append({
+            "section": feed["section"], "source": feed["name"], "title": title, "link": link,
+            "paragraphs": body if len(" ".join(body)) >= MIN_TEXT else [],
+            "gnews": False, "summary": shorten(summary),
+            "published": published.isoformat() if published else None,
+            "image": fields.get("thumbnail"),
+        })
+    return items
+
+
 def fetch_feed(feed, cfg, since):
+    if feed["kind"] == "guardian":
+        return fetch_guardian(feed, cfg, since)
     resp = requests.get(feed["url"], headers={"User-Agent": cfg["user_agent"]}, timeout=20)
-    if resp.status_code in (401, 403):
-        # Some feeds (the Guardian, since late Nov 2026) refuse an honest bot
-        # name but serve the same feed to a browser.
-        resp = requests.get(feed["url"], headers=BROWSER_HEADERS, timeout=20)
     resp.raise_for_status()
     parsed = feedparser.parse(resp.content)
     items = []
