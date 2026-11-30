@@ -22,13 +22,16 @@ DEFAULTS = {
     # Shared secret for POST /api/location and POST /api/build.
     "token": "",
     "discord_webhook_url": "",
+    # Free key from https://open-platform.theguardian.com/access/ (Guardian
+    # stories with full text). Without it they come via Google News.
+    "guardian_api_key": "",
     # Feed errors in one build before Discord gets a warning.
     "feed_error_warn": 4,
     "retention_days": 30,
     "user_agent": "Mozilla/5.0 (compatible; morning-paper/1.0; personal homelab newspaper)",
     # Grayscale photos for the old-newspaper look. Set false for color.
     "grayscale_photos": True,
-    "stories": {"politics": 8, "national": 8, "local": 6, "tech": 8, "investigations": 3},
+    "stories": {"politics": 14, "national": 14, "local": 12, "tech": 14, "investigations": 7},
     # Fetch the full article text for each story (story pages + EPUB).
     "full_text": True,
     "fetch_workers": 6,

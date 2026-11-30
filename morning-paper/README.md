@@ -71,7 +71,7 @@ Then reload: `docker exec guest-caddy caddy reload --config /etc/caddy/Caddyfile
 
 **iPhone Shortcut** (Shortcuts app → Automation → New → Time of Day, 5:30 AM, Daily, **Run Immediately**):
 1. **Get Current Location**
-2. **Get Contents of URL**: `https://twistflix.ddns.net/paper/location`, Method **POST**, Header `Authorization` = `Bearer <your token>`, Request Body **JSON** with `lat` = *Current Location → Latitude* and `lon` = *Current Location → Longitude*.
+2. **Get Contents of URL**: `https://twistflix.ddns.net/paper/location`, Method **POST**, Header `X-Paper-Token` = `<your token>` (not `Authorization`: Shortcuts drops requests that carry that header and reports "The network connection was lost"), Request Body **JSON** with `lat` = *Current Location → Latitude* and `lon` = *Current Location → Longitude*.
 
 Run it once by hand to allow location access. To see your token on the server: `(Get-Content C:\Docker\morning-paper\config.json -Raw | ConvertFrom-Json).token`
 
@@ -96,13 +96,14 @@ http://paper.lan {
 | Key | Default | What it does |
 |---|---|---|
 | `token` | none | Shared secret for `POST /api/location` and `POST /api/build`. Required for location updates. |
+| `guardian_api_key` | none | Free key from [open-platform.theguardian.com](https://open-platform.theguardian.com/access/). Guardian stories come from their API with full text; without a key they come via Google News (summary and link). The Guardian's RSS answers 403 to the server. |
 | `discord_webhook_url` | none | Where build failures go |
 | `build_time` | `06:00` | Daily build time, Central |
 | `paper_name`, `motto` | The Morning Ledger | Masthead text |
 | `home` | Dallas | Always-on weather box and fallback location |
 | `grayscale_photos` | `true` | Black-and-white photos for the old-paper look |
 | `retention_days` | `30` | How many days of issues to keep |
-| `stories` | politics 8, national 8, local 6, tech 8, long reads 3 | Stories per section |
+| `stories` | politics 14, national 14, local 12, tech 14, long reads 7 | Stories per section |
 | `disabled_feeds` | `[]` | Outlet names to leave out, e.g. `["Hacker News"]` |
 | `extra_feeds` | `[]` | More feeds: `{"section": "tech", "name": "Example", "kind": "rss", "url": "https://..."}` |
 

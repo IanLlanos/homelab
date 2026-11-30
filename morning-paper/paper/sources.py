@@ -4,6 +4,9 @@ kind "rss":   a normal RSS/Atom feed.
 kind "gnews": a Google News search, used for outlets without a usable public
               feed (AP, Reuters, local outlets). Links are resolved to the
               original article when the full text is fetched.
+kind "guardian": the Guardian's Content API (full text). Needs a free key in
+              config.json as "guardian_api_key"; without one the feed's
+              Google News search ("fallback") is used instead.
 
 No right-leaning or conservative outlets, by request.
 """
@@ -31,12 +34,15 @@ FEEDS = [
     {"section": "politics", "name": "ProPublica", "kind": "rss", "url": "https://www.propublica.org/feeds/propublica/main", "match": ["politic", "congress", "white house", "election", "trump", "senate", "supreme court"]},
     {"section": "politics", "name": "Politico", "kind": "rss", "url": "https://rss.politico.com/politics-news.xml"},
     {"section": "politics", "name": "The 19th", "kind": "rss", "url": "https://19thnews.org/feed/"},
-    {"section": "politics", "name": "The Guardian", "kind": "rss", "url": "https://www.theguardian.com/us-news/us-politics/rss"},
+    # The Guardian's RSS answers 403 to the server (Nov 2026), so it comes from their API.
+    {"section": "politics", "name": "The Guardian", "kind": "guardian", "query": {"tag": "us-news/us-politics"},
+     "fallback": gnews("site:theguardian.com/us-news/us-politics when:1d")},
     # National general news
     {"section": "national", "name": "AP", "kind": "gnews", "url": gnews("site:apnews.com when:1d -sports")},
     {"section": "national", "name": "NPR", "kind": "rss", "url": "https://feeds.npr.org/1001/rss.xml"},
     {"section": "national", "name": "PBS News", "kind": "rss", "url": "https://www.pbs.org/newshour/feeds/rss/headlines"},
-    {"section": "national", "name": "The Guardian", "kind": "rss", "url": "https://www.theguardian.com/us-news/rss"},
+    {"section": "national", "name": "The Guardian", "kind": "guardian", "query": {"section": "us-news", "tag": "-us-news/us-politics"},
+     "fallback": gnews("site:theguardian.com/us-news when:1d")},
     {"section": "national", "name": "Axios", "kind": "rss", "url": "https://api.axios.com/feed/"},
     {"section": "national", "name": "Reuters", "kind": "gnews", "url": gnews("site:reuters.com world OR us when:1d")},
     # Technology

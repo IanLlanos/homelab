@@ -30,7 +30,7 @@
   <h2 class="lead-head"><a href="/issue/{{ issue.date }}/story-{{ lead.id }}.html">{{ lead.title }}</a></h2>
   <div class="lead-body{% if lead.image %} has-photo{% endif %}">
     {% if lead.image %}
-    <figure class="lead-photo"><img src="{{ lead.image }}" alt="" loading="eager" referrerpolicy="no-referrer"></figure>
+    <figure class="lead-photo"><img src="{{ lead.image }}" alt="" loading="eager" referrerpolicy="no-referrer" onerror="paperNoPhoto(this)" onload="if(this.naturalWidth&lt;60)paperNoPhoto(this)"></figure>
     {% endif %}
     <div class="lead-text">
       <p class="byline">{{ lead.source }}{% if lead.author %} · {{ lead.author }}{% endif %}{% if lead.published %} · {{ lead.published|when }}{% endif %}</p>
@@ -51,7 +51,7 @@
   <h2 class="section-head"><span><span class="orn">✦</span> {% if sec.key == "local" %}{{ issue.place_label if not issue.near_home else cfg.home.name }} &amp; Vicinity{% else %}{{ sec.title }}{% endif %} <span class="orn">✦</span></span></h2>
   {% set top = sec.stories[0] %}
   <article class="feature{% if top.image %} has-photo{% endif %}">
-    {% if top.image %}<figure><img src="{{ top.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"></figure>{% endif %}
+    {% if top.image %}<figure><img src="{{ top.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="paperNoPhoto(this)" onload="if(this.naturalWidth&lt;60)paperNoPhoto(this)"></figure>{% endif %}
     <div>
       <h3 class="feature-head"><a href="/issue/{{ issue.date }}/story-{{ top.id }}.html">{{ top.title }}</a></h3>
       <p class="byline">{{ top.source }}{% if top.published %} · {{ top.published|when }}{% endif %}</p>

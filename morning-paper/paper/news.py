@@ -13,6 +13,10 @@ import trafilatura
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
 IMG_RE = re.compile(r"""<img[^>]+src=["']([^"']+)["']""", re.I)
+IMG_TAG_RE = re.compile(r"<img\b[^>]*>", re.I)
+TINY_RE = re.compile(r"""\b(width|height)=["']?[0-3]["'\s/>]""", re.I)
+# Feeds hide 1x1 tracking pixels in their HTML (NPR adds one to every story).
+TRACKER_RE = re.compile(r"pixel|tracking|tracker|beacon|1x1|spacer|feedburner|doubleclick|/count\b", re.I)
 WORD_RE = re.compile(r"[a-z0-9']+")
 # Article pages are fetched with ordinary browser headers. Several outlets (AP,
 # Politico, KERA, the Marshall Project) answer 403 to anything that looks like a bot.
@@ -25,7 +29,24 @@ BROWSER_HEADERS = {
 # Hard paywalls: Google News local results from these never have readable text.
 PAYWALLED = {"The New York Times", "The Washington Post", "The Wall Street Journal",
              "The Dallas Morning News", "Bloomberg", "Bloomberg.com", "Financial Times"}
-SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live)/|sponsored", re.I)
+SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live|event|events|calendar|tickets|hub|topic|topics|tag|tags"
+                          r"|gallery|galleries|photo-gallery|photos)/|sponsored|[/?&]page[/=]\d+", re.I)
+# Live blogs and game trackers have no article text to reprint.
+LIVE_TITLE_RE = re.compile(r"\blive (?:game )?(?:updates|blog|coverage|scores?)\b|play-by-play|how to watch"
+                           r"|photos of the (?:day|week)|^in photos\b|photo gallery", re.I)
+# Site-wide default share images (an outlet's logo) aren't story photos.
+LOGO_IMG_RE = re.compile(r"logo|placeholder|fallback|default[-_]?(?:image|share|og|thumb)|site[-_]?image", re.I)
+# Not real stories: listing pages ("Page 4") and posts left in a CMS as tests.
+JUNK_TITLE_RE = re.compile(r"^\s*(?i:page\s*\d+|untitled|home(?:page)?)\s*$|^\s*TEST\b|^\s*(?i:test)\s*[-\u2013\u2014:|]"
+                           r"|^\s*[-\u2013\u2014|]")
+# Donation banners, newsletter pitches and audio-player labels that article
+# extraction sometimes keeps as the first paragraph.
+BOILER_RE = re.compile(
+    r"help us raise|audio by carbonatix|wherever we.re needed|support (?:our|independent|local) (?:local )?journalism"
+    r"|donate (?:today|now)|become a (?:member|subscriber)|sign up for (?:our|the) .{0,40}newsletter"
+    r"|subscribe to (?:our|the) .{0,40}newsletter|this (?:article|story) (?:first|originally) appeared"
+    r"|^image content:|^view image online|this image is available to view online|^(?:photo|image) credit:", re.I)
+URL_RE = re.compile(r"\(?https?://\S+\)?")
 MIN_TEXT = 400  # characters; anything shorter is a teaser or a failed extraction
 PARA_SPLIT_RE = re.compile(r"</p\s*>|<br\s*/?>\s*<br\s*/?>|</h[1-6]>|</li>", re.I)
 LDJSON_RE = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.I | re.S)
@@ -45,13 +66,43 @@ def html_paragraphs(raw):
     return [p for p in paras if len(p) > 1]
 
 
+def drop_boilerplate(paras):
+    """Remove donation banners and similar non-story paragraphs."""
+    keep = []
+    for p in paras:
+        if len(p) < 600 and BOILER_RE.search(p):
+            continue
+        if "http" in p and len(URL_RE.sub("", p).strip()) < len(p) * 0.5:
+            continue  # mostly a bare link ("View image online (https://...)")
+        keep.append(p)
+    return keep
+
+
+def decode_page(resp):
+    """Page text in the right encoding. requests falls back to Latin-1 when the
+    server names no charset, which turns UTF-8 dashes and quotes into junk."""
+    if "charset=" in resp.headers.get("Content-Type", "").lower():
+        return resp.text
+    try:
+        return resp.content.decode("utf-8")
+    except UnicodeDecodeError:
+        return resp.content.decode(resp.apparent_encoding or "latin-1", "replace")
+
+
 def _feed_body(entry):
     """Some feeds (Axios, WordPress sites) carry the whole article. Use it when they do."""
     for content in entry.get("content") or []:
-        paras = html_paragraphs(content.get("value", ""))
+        paras = drop_boilerplate(html_paragraphs(content.get("value", "")))
         if sum(len(p) for p in paras) >= MIN_TEXT:
             return paras
     return []
+
+
+def lede(paras):
+    """A summary from the first real sentences, skipping short menu or caption
+    lines ("Search Query", "Search Home") that extraction sometimes keeps."""
+    good = [p for p in paras if len(p.split()) >= 12]
+    return shorten(" ".join(good[:3]))
 
 
 def shorten(text, words=55):
@@ -78,20 +129,69 @@ def _image(entry):
     for key in ("media_content", "media_thumbnail"):
         for media in entry.get(key) or []:
             url = media.get("url")
-            if url and (media.get("medium", "image") == "image" or "image" in media.get("type", "image")):
+            if url and not TRACKER_RE.search(url) and (
+                    media.get("medium", "image") == "image" or "image" in media.get("type", "image")):
                 return url
     for enc in entry.get("enclosures") or []:
         if "image" in (enc.get("type") or "") and enc.get("href"):
             return enc["href"]
-    for content in entry.get("content") or []:
-        m = IMG_RE.search(content.get("value", ""))
-        if m:
-            return m.group(1)
-    m = IMG_RE.search(entry.get("summary", ""))
-    return m.group(1) if m else None
+    for html_text in [c.get("value", "") for c in entry.get("content") or []] + [entry.get("summary", "")]:
+        url = _first_photo(html_text)
+        if url:
+            return url
+    return None
+
+
+def _first_photo(html_text):
+    """The first real picture in an HTML fragment, skipping tracking pixels."""
+    for tag in IMG_TAG_RE.findall(html_text or ""):
+        m = IMG_RE.search(tag)
+        if m and not TRACKER_RE.search(m.group(1)) and not TINY_RE.search(tag):
+            return html.unescape(m.group(1))
+    return None
+
+
+GUARDIAN_API = "https://content.guardianapis.com/search"
+
+
+def fetch_guardian(feed, cfg, since):
+    """Stories from the Guardian's Content API, with the full text included."""
+    key = cfg.get("guardian_api_key")
+    if not key:
+        return fetch_feed({**feed, "kind": "gnews", "url": feed["fallback"]}, cfg, since)
+    params = {"api-key": key, "type": "article", "order-by": "newest", "page-size": 20,
+              "from-date": since.date().isoformat(), "show-fields": "trailText,body,thumbnail",
+              **feed.get("query", {})}
+    resp = requests.get(GUARDIAN_API, params=params, headers={"User-Agent": cfg["user_agent"]}, timeout=20)
+    resp.raise_for_status()
+    items = []
+    for res in resp.json().get("response", {}).get("results", []):
+        fields = res.get("fields") or {}
+        title, link = clean_text(res.get("webTitle")), res.get("webUrl")
+        if (not title or not link or SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title)
+                or LIVE_TITLE_RE.search(title)):
+            continue
+        try:
+            published = datetime.fromisoformat(res["webPublicationDate"].replace("Z", "+00:00"))
+        except (KeyError, ValueError):
+            published = None
+        if published and published < since:
+            continue
+        body = html_paragraphs(fields.get("body"))
+        summary = clean_text(fields.get("trailText")) or lede(body)
+        items.append({
+            "section": feed["section"], "source": feed["name"], "title": title, "link": link,
+            "paragraphs": body if len(" ".join(body)) >= MIN_TEXT else [],
+            "gnews": False, "summary": shorten(summary),
+            "published": published.isoformat() if published else None,
+            "image": fields.get("thumbnail"),
+        })
+    return items
 
 
 def fetch_feed(feed, cfg, since):
+    if feed["kind"] == "guardian":
+        return fetch_guardian(feed, cfg, since)
     resp = requests.get(feed["url"], headers={"User-Agent": cfg["user_agent"]}, timeout=20)
     resp.raise_for_status()
     parsed = feedparser.parse(resp.content)
@@ -107,12 +207,14 @@ def fetch_feed(feed, cfg, since):
             outlet = (entry.get("source") or {}).get("title")
             if outlet and title.endswith(" - " + outlet):
                 title = title[: -len(outlet) - 3]
+            if outlet and title.strip(" -\u2013\u2014|") in ("", outlet):
+                continue  # an outlet's home or topic page ("- AP News"), not a story
             if feed["name"] == "Google News" and outlet:
                 source = outlet
             if outlet in PAYWALLED:
                 continue
-        if SKIP_LINK_RE.search(link):
-            continue  # videos, podcasts, live blogs and ads have no article text
+        if SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title) or LIVE_TITLE_RE.search(title):
+            continue  # videos, podcasts, live blogs, ads, listing pages and test posts
         published = _published(entry)
         if published and published < since:
             continue
@@ -126,7 +228,7 @@ def fetch_feed(feed, cfg, since):
                 continue
         body = [] if feed["kind"] == "gnews" else _feed_body(entry)
         if body and not summary:
-            summary = " ".join(body[:3])
+            summary = lede(body)
         items.append({
             "section": feed["section"], "source": source, "title": title, "link": link, "paragraphs": body,
             "gnews": feed["kind"] == "gnews", "summary": shorten(summary),
@@ -206,16 +308,23 @@ def _resolve_gnews(urls):
     except ImportError:
         return {}
     out = {}
-    for i in range(0, len(urls), 10):
-        batch = urls[i:i + 10]
-        try:
-            results = gnewsdecoder(batch, timeout=15)
-        except Exception:
-            continue
-        for url, res in zip(batch, results):
-            if res.get("success") and res.get("decoded_url"):
-                out[url] = res["decoded_url"]
-        time.sleep(1)
+    todo = list(urls)
+    # Google answers 429 when asked too fast; one slower second pass picks up
+    # the links that were refused the first time.
+    for pause in (1, 5):
+        for i in range(0, len(todo), 10):
+            batch = todo[i:i + 10]
+            try:
+                results = gnewsdecoder(batch, timeout=15)
+            except Exception:
+                continue
+            for url, res in zip(batch, results):
+                if res.get("success") and res.get("decoded_url"):
+                    out[url] = res["decoded_url"]
+            time.sleep(pause)
+        todo = [u for u in urls if u not in out]
+        if not todo:
+            break
     return out
 
 
@@ -257,8 +366,8 @@ def _article(item, cfg):
     resp.raise_for_status()
     if resp.status_code == 202:  # AWS WAF answers bots with a script-only challenge page
         raise RuntimeError(f"bot check page (HTTP 202) for url: {item['link']}")
-    doc = resp.text
-    paras = extract_paragraphs(doc, item["link"])
+    doc = decode_page(resp)
+    paras = drop_boilerplate(extract_paragraphs(doc, item["link"]))
     meta = trafilatura.extract_metadata(doc, default_url=item["link"])
     return {
         "paragraphs": paras,
@@ -273,6 +382,11 @@ def add_full_text(chosen, cfg):
     for s in stories:
         if s["link"] in mapping:
             s["link"] = mapping[s["link"]]
+    # Google News links only show their real address once resolved: drop
+    # event listings, videos and the like found that way.
+    for key, lst in chosen.items():
+        chosen[key] = [s for s in lst if not SKIP_LINK_RE.search(s["link"])]
+    stories = [s for lst in chosen.values() for s in lst]
     if not cfg["full_text"]:
         return []
     errors = []
@@ -293,11 +407,15 @@ def add_full_text(chosen, cfg):
             errors.append(f"text {story['source']}: no article text found at {story['link']}"[:200])
         story["paragraphs"] = art["paragraphs"]
         story["author"] = art["author"]
-        if not story.get("image") and art["image"] and art["image"].startswith("http"):
+        if (not story.get("image") and art["image"] and art["image"].startswith("http")
+                and not LOGO_IMG_RE.search(art["image"])):
             story["image"] = art["image"]
         if not story["summary"] and art["paragraphs"]:
-            story["summary"] = shorten(" ".join(art["paragraphs"][:3]))
+            story["summary"] = lede(art["paragraphs"])
 
     with ThreadPoolExecutor(max_workers=cfg["fetch_workers"]) as pool:
         list(pool.map(work, stories))
+    # A two-word "headline" with nothing behind it ("India") is a topic page.
+    for key, lst in chosen.items():
+        chosen[key] = [s for s in lst if s.get("summary") or s.get("paragraphs") or len(s["title"].split()) > 3]
     return errors

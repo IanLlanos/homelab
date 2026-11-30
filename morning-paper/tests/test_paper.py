@@ -7,7 +7,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -115,6 +115,81 @@ class TestPieces(Base):
         self.assertEqual([i["source"] for i in gn], ["KERA News"])
         self.assertEqual(pol, [])
 
+    def test_guardian_api_and_fallback(self):
+        feed = {"section": "national", "name": "The Guardian", "kind": "guardian",
+                "query": {"section": "us-news"}, "fallback": "https://news.google.com/rss/search?q=g"}
+        body = "".join(f"<p>{p}</p>" for p in fakes.PARAS)
+        api = {"response": {"results": [
+            {"webTitle": "Full story", "webUrl": "https://www.theguardian.com/us-news/2026/nov/29/a",
+             "webPublicationDate": "2099-01-01T05:00:00Z",
+             "fields": {"trailText": "<strong>Teaser</strong>", "body": body, "thumbnail": "https://i.guim.co.uk/t.jpg"}},
+            {"webTitle": "Old story", "webUrl": "https://www.theguardian.com/us-news/old",
+             "webPublicationDate": "1999-01-01T05:00:00Z", "fields": {}},
+        ]}}
+        calls = []
+
+        def get(url, params=None, headers=None, **kw):
+            calls.append((url, params))
+            if "guardianapis" in url:
+                return fakes.Resp(json.dumps(api), ctype="application/json")
+            return fakes.Resp('<?xml version="1.0"?><rss version="2.0"><channel><title>g</title>'
+                              '<item><title>Via Google - The Guardian</title><link>https://news.google.com/x</link>'
+                              '<source url="https://theguardian.com">The Guardian</source></item></channel></rss>')
+
+        since = datetime(2000, 1, 1, tzinfo=timezone.utc)
+        with mock.patch.object(news.requests, "get", get):
+            items = news.fetch_feed(feed, {**self.cfg, "guardian_api_key": "k"}, since)
+            self.assertEqual([i["title"] for i in items], ["Full story"])
+            self.assertEqual(items[0]["summary"], "Teaser")
+            self.assertGreaterEqual(len(items[0]["paragraphs"]), 3)
+            self.assertEqual(calls[0][1]["section"], "us-news")
+            self.assertEqual(calls[0][1]["api-key"], "k")
+            calls.clear()
+            items = news.fetch_feed(feed, {k: v for k, v in self.cfg.items() if k != "guardian_api_key"}, since)
+        self.assertEqual(calls[0][0], feed["fallback"])
+        self.assertEqual([i["title"] for i in items], ["Via Google"])
+
+    def test_image_skips_tracking_pixels(self):
+        pixel = '<img src="https://media.npr.org/include/images/tracking/npr-rss-pixel.png?story=1" />'
+        tiny = '<img src="https://example.com/t.gif" width="1" height="1">'
+        photo = '<img src="https://media.npr.org/assets/img/a.jpg?s=600&amp;c=85">'
+        self.assertIsNone(news._image({"content": [{"value": "<p>x</p>" + pixel}], "summary": ""}))
+        self.assertEqual(news._image({"content": [{"value": tiny + pixel + photo}]}),
+                         "https://media.npr.org/assets/img/a.jpg?s=600&c=85")
+
+    def test_junk_titles_boilerplate_and_encoding(self):
+        for junk in ("Page 4", "TEST - FC Dallas Advances", "Untitled", "- AP News"):
+            self.assertTrue(news.JUNK_TITLE_RE.search(junk), junk)
+        for real in ("Test scores rise in Dallas ISD", "Homeless shelters expand", "Page turners for winter"):
+            self.assertFalse(news.JUNK_TITLE_RE.search(real), real)
+        banner = ("Audio By Carbonatix Wherever We're Needed. We're There. Help us raise $25,000 by "
+                  "December 31 to keep independent local journalism going strong in 2027.")
+        self.assertEqual(news.drop_boilerplate([banner, "The council voted 9-6."]), ["The council voted 9-6."])
+        img = ["These medications can increase fertility, but the risk isn't well known.",
+               "Image content: This image is available to view online.",
+               "View image online (https://assets.clevelandclinic.org/transform/a23c6b88/holding-pregnancy-stick)"]
+        self.assertEqual(news.drop_boilerplate(img), img[:1])
+        page = mock.Mock(headers={"Content-Type": "text/html"}, content="Texas \u2014 Entering".encode(),
+                         apparent_encoding="utf-8")
+        self.assertEqual(news.decode_page(page), "Texas \u2014 Entering")
+
+    def test_live_pages_menus_logos_and_event_links(self):
+        self.assertTrue(news.LIVE_TITLE_RE.search("Boston Celtics @ Dallas Mavericks: Live game updates, stats, play-by-play"))
+        self.assertTrue(news.LIVE_TITLE_RE.search("The top photos of the day by AP's photojournalists"))
+        self.assertTrue(news.SKIP_LINK_RE.search("https://apnews.com/hub/india"))
+        self.assertFalse(news.SKIP_LINK_RE.search("https://apnews.com/article/india-election-results-2026"))
+        self.assertFalse(news.LIVE_TITLE_RE.search("Musicians who live in Deep Ellum"))
+        real = "The Dallas City Council voted on Wednesday to expand the program to every district in the city."
+        self.assertEqual(news.lede(["Search Query", "for Search", "Search Home", real]), real)
+        self.assertTrue(news.LOGO_IMG_RE.search("https://www.dallasobserver.com/images/logo-share.png"))
+        self.assertFalse(news.LOGO_IMG_RE.search("https://media.npr.org/assets/img/2026/11/29/council.jpg"))
+        chosen = {"local": [{"link": "https://news.google.com/a", "gnews": True, "paragraphs": ["x"], "summary": "s"},
+                            {"link": "https://example.com/story", "gnews": False, "paragraphs": ["y"], "summary": "s"}]}
+        with mock.patch.object(news, "_resolve_gnews", lambda urls: {"https://news.google.com/a":
+                                                                    "https://www.dallasobserver.com/event/baseball-1"}):
+            news.add_full_text(chosen, {**self.cfg, "full_text": False})
+        self.assertEqual([s["link"] for s in chosen["local"]], ["https://example.com/story"])
+
     def test_structured_data_and_feed_body_fallbacks(self):
         body = " ".join(fakes.PARAS)
         page = ('<html><head><script type="application/ld+json">'
@@ -125,6 +200,21 @@ class TestPieces(Base):
         entry = {"content": [{"value": "".join(f"<p>{p}</p>" for p in fakes.PARAS)}]}
         self.assertEqual(news._feed_body(entry), fakes.PARAS)
         self.assertEqual(news._feed_body({"content": [{"value": "<p>Teaser only.</p>"}]}), [])
+
+    def test_hourly_weather(self):
+        om = {"daily": {"time": ["2026-11-20"]}, "current": {"time": "2026-11-20T09:45"},
+              "hourly": {"time": [f"2026-11-{d}T{h:02d}:00" for d in (20, 21) for h in range(24)],
+                         "temperature_2m": [50.4] * 48, "apparent_temperature": [47.6] * 48,
+                         "precipitation_probability": [None] * 48, "weather_code": [61] * 48,
+                         "wind_speed_10m": [8.2] * 48}}
+        hours = weather.hourly(om)
+        self.assertEqual([h["hour"] for h in hours[:2]], ["9 AM", "10 AM"])
+        self.assertEqual(hours[-1]["hour"], "11 PM")
+        self.assertEqual(len(hours), 15)
+        self.assertEqual((hours[0]["temp"], hours[0]["rain"], hours[0]["conditions"]), (50, 0, "Light rain"))
+        om["current"]["time"] = "2026-11-20T05:10"
+        self.assertEqual(weather.hourly(om)[0]["hour"], "6 AM")
+        self.assertEqual(weather.hourly({"daily": {"time": ["2026-11-20"]}}), [])
 
     def test_shorten(self):
         text = "One two three. " * 30
@@ -211,6 +301,51 @@ class TestServer(Base):
         code, _ = self.req("/api/location?token=secret-token", b"lat=32.7&lon=-96.8",
                            {"Content-Type": "application/x-www-form-urlencoded"})
         self.assertEqual(code, 200)
+
+    def test_location_chunked_body(self):
+        import http.client
+        host, port = self.httpd.server_address
+        conn = http.client.HTTPConnection(host, port, timeout=5)
+        body = json.dumps({"lat": 41.88, "lon": -87.63}).encode()
+        conn.request("POST", "/api/location", body=iter([body[:10], body[10:]]), encode_chunked=True,
+                     headers={"Content-Type": "application/json", "Authorization": "Bearer secret-token",
+                              "Transfer-Encoding": "chunked"})
+        resp = conn.getresponse()
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(json.loads(resp.read())["saved"], "Chicago, Illinois")
+        conn.close()
+
+    def test_location_shortcut_style(self):
+        """Header X-Paper-Token and capitalised field names, as the iPhone sends them."""
+        import http.client
+        host, port = self.httpd.server_address
+        conn = http.client.HTTPConnection(host, port, timeout=5)
+        body = json.dumps({"Lat": 41.88, "Lon": -87.63}).encode()
+        conn.request("POST", "/api/location", body=iter([body]), encode_chunked=True,
+                     headers={"Content-Type": "application/json", "X-Paper-Token": "secret-token",
+                              "Transfer-Encoding": "chunked"})
+        resp = conn.getresponse()
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(json.loads(resp.read())["saved"], "Chicago, Illinois")
+        conn.close()
+
+    def test_refusal_reads_body_first(self):
+        """A 401 must still consume the body, so the socket closes cleanly."""
+        import socket
+        host, port = self.httpd.server_address
+        body = b'{"lat": 41.88, "lon": -87.63}'
+        chunked = b"%x\r\n" % len(body) + body + b"\r\n0\r\n\r\n"
+        req = (b"POST /api/location HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+               b"Authorization: Bearer wrong\r\nTransfer-Encoding: chunked\r\n\r\n" + chunked)
+        with socket.create_connection((host, port), timeout=5) as sock:
+            sock.sendall(req)
+            data = b""
+            while True:
+                part = sock.recv(4096)
+                if not part:
+                    break
+                data += part
+        self.assertIn(b" 401 ", data.split(b"\r\n", 1)[0])
 
 
 if __name__ == "__main__":

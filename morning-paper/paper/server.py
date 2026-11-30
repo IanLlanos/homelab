@@ -68,11 +68,31 @@ class Handler(BaseHTTPRequestHandler):
         given = given or self.headers.get("X-Paper-Token", "") or query.get("token", [""])[0]
         return hmac.compare_digest(given.encode(), token.encode())
 
+    def _read_chunked(self):
+        """Bodies relayed by a proxy (Caddy over HTTP/2) can arrive chunked,
+        without a Content-Length."""
+        raw = b""
+        while True:
+            size = int(self.rfile.readline(64).split(b";")[0].strip() or b"0", 16)
+            if size == 0:
+                while self.rfile.readline(1024).strip():  # trailers
+                    pass
+                return raw
+            raw += self.rfile.read(size)
+            self.rfile.readline(8)  # CRLF after each chunk
+            if len(raw) > MAX_BODY:
+                raise ValueError("body too large")
+
     def _body(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > MAX_BODY:
-            raise ValueError("body too large")
-        raw = self.rfile.read(length) if length else b""
+        self._raw_len = 0
+        if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
+            raw = self._read_chunked()
+        else:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY:
+                raise ValueError("body too large")
+            raw = self.rfile.read(length) if length else b""
+        self._raw_len = len(raw)
         ctype = self.headers.get("Content-Type", "")
         if "json" in ctype or raw.strip().startswith(b"{"):
             return json.loads(raw or b"{}")
@@ -128,14 +148,29 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urlparse(self.path)
         query = parse_qs(url.query)
+        # Read the whole body before answering, even for a refusal. Answering
+        # and closing with body bytes still unread makes the socket send a
+        # reset, which Caddy and the iPhone report as "connection lost".
+        try:
+            payload, body_error = self._body(), None
+        except (ValueError, UnicodeDecodeError) as exc:
+            payload, body_error = {}, exc
         if url.path not in ("/api/location", "/api/build"):
             return self._send(404, "Not found", "text/plain")
         if not self._authorized(query):
             return self._json(401, {"error": "bad or missing token"})
         if url.path == "/api/location":
             try:
-                lat, lon = location.parse_coords(self._body())
+                if body_error:
+                    raise body_error
+                lat, lon = location.parse_coords(payload)
             except (ValueError, TypeError, KeyError) as exc:
+                # Describe what arrived (never the token or the coordinates).
+                h = self.headers
+                shape = {k: type(v).__name__ for k, v in payload.items()} if isinstance(payload, dict) else type(payload).__name__
+                log.warning("Location refused: %s | Content-Type=%r Content-Length=%r Transfer-Encoding=%r "
+                            "Expect=%r body_bytes=%s fields=%s", exc, h.get("Content-Type"), h.get("Content-Length"),
+                            h.get("Transfer-Encoding"), h.get("Expect"), getattr(self, "_raw_len", "?"), shape)
                 return self._json(400, {"error": f"need lat and lon: {exc}"})
             place = location.save(lat, lon, self.cfg)
             return self._json(200, {"saved": location.label(place)})

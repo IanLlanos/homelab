@@ -6,7 +6,7 @@
   <p class="kicker">{{ section.title }}</p>
   <h1 class="story-head">{{ story.title }}</h1>
   <p class="byline">{{ story.source }}{% if story.author %} · {{ story.author }}{% endif %}{% if story.published %} · {{ story.published|when }}{% endif %}</p>
-  {% if story.image %}<figure class="story-photo"><img src="{{ story.image }}" alt="" referrerpolicy="no-referrer"></figure>{% endif %}
+  {% if story.image %}<figure class="story-photo"><img src="{{ story.image }}" alt="" referrerpolicy="no-referrer" onerror="paperNoPhoto(this)" onload="if(this.naturalWidth&lt;60)paperNoPhoto(this)"></figure>{% endif %}
   <div class="story-body">
     {% if story.paragraphs %}
       {% for p in story.paragraphs %}<p{% if loop.first %} class="dropcap"{% endif %}>{{ p }}</p>{% endfor %}
