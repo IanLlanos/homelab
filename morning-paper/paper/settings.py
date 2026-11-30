@@ -31,7 +31,7 @@ DEFAULTS = {
     "user_agent": "Mozilla/5.0 (compatible; morning-paper/1.0; personal homelab newspaper)",
     # Grayscale photos for the old-newspaper look. Set false for color.
     "grayscale_photos": True,
-    "stories": {"politics": 12, "national": 12, "local": 10, "tech": 12, "investigations": 5},
+    "stories": {"politics": 14, "national": 14, "local": 12, "tech": 14, "investigations": 7},
     # Fetch the full article text for each story (story pages + EPUB).
     "full_text": True,
     "fetch_workers": 6,
