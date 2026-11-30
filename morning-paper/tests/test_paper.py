@@ -165,6 +165,10 @@ class TestPieces(Base):
         banner = ("Audio By Carbonatix Wherever We're Needed. We're There. Help us raise $25,000 by "
                   "December 31 to keep independent local journalism going strong in 2027.")
         self.assertEqual(news.drop_boilerplate([banner, "The council voted 9-6."]), ["The council voted 9-6."])
+        img = ["These medications can increase fertility, but the risk isn't well known.",
+               "Image content: This image is available to view online.",
+               "View image online (https://assets.clevelandclinic.org/transform/a23c6b88/holding-pregnancy-stick)"]
+        self.assertEqual(news.drop_boilerplate(img), img[:1])
         page = mock.Mock(headers={"Content-Type": "text/html"}, content="Texas \u2014 Entering".encode(),
                          apparent_encoding="utf-8")
         self.assertEqual(news.decode_page(page), "Texas \u2014 Entering")

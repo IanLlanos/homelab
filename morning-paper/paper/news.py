@@ -41,7 +41,9 @@ JUNK_TITLE_RE = re.compile(r"^\s*(?i:page\s*\d+|untitled|home(?:page)?)\s*$|^\s*
 BOILER_RE = re.compile(
     r"help us raise|audio by carbonatix|wherever we.re needed|support (?:our|independent|local) (?:local )?journalism"
     r"|donate (?:today|now)|become a (?:member|subscriber)|sign up for (?:our|the) .{0,40}newsletter"
-    r"|subscribe to (?:our|the) .{0,40}newsletter|this (?:article|story) (?:first|originally) appeared", re.I)
+    r"|subscribe to (?:our|the) .{0,40}newsletter|this (?:article|story) (?:first|originally) appeared"
+    r"|^image content:|^view image online|this image is available to view online|^(?:photo|image) credit:", re.I)
+URL_RE = re.compile(r"\(?https?://\S+\)?")
 MIN_TEXT = 400  # characters; anything shorter is a teaser or a failed extraction
 PARA_SPLIT_RE = re.compile(r"</p\s*>|<br\s*/?>\s*<br\s*/?>|</h[1-6]>|</li>", re.I)
 LDJSON_RE = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.I | re.S)
@@ -63,7 +65,14 @@ def html_paragraphs(raw):
 
 def drop_boilerplate(paras):
     """Remove donation banners and similar non-story paragraphs."""
-    return [p for p in paras if not (len(p) < 600 and BOILER_RE.search(p))]
+    keep = []
+    for p in paras:
+        if len(p) < 600 and BOILER_RE.search(p):
+            continue
+        if "http" in p and len(URL_RE.sub("", p).strip()) < len(p) * 0.5:
+            continue  # mostly a bare link ("View image online (https://...)")
+        keep.append(p)
+    return keep
 
 
 def decode_page(resp):
