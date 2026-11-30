@@ -146,13 +146,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urlparse(self.path)
         query = parse_qs(url.query)
+        # Read the whole body before answering, even for a refusal. Answering
+        # and closing with body bytes still unread makes the socket send a
+        # reset, which Caddy and the iPhone report as "connection lost".
+        try:
+            payload, body_error = self._body(), None
+        except (ValueError, UnicodeDecodeError) as exc:
+            payload, body_error = {}, exc
         if url.path not in ("/api/location", "/api/build"):
             return self._send(404, "Not found", "text/plain")
         if not self._authorized(query):
             return self._json(401, {"error": "bad or missing token"})
         if url.path == "/api/location":
             try:
-                lat, lon = location.parse_coords(self._body())
+                if body_error:
+                    raise body_error
+                lat, lon = location.parse_coords(payload)
             except (ValueError, TypeError, KeyError) as exc:
                 return self._json(400, {"error": f"need lat and lon: {exc}"})
             place = location.save(lat, lon, self.cfg)

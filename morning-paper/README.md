@@ -71,7 +71,7 @@ Then reload: `docker exec guest-caddy caddy reload --config /etc/caddy/Caddyfile
 
 **iPhone Shortcut** (Shortcuts app → Automation → New → Time of Day, 5:30 AM, Daily, **Run Immediately**):
 1. **Get Current Location**
-2. **Get Contents of URL**: `https://twistflix.ddns.net/paper/location`, Method **POST**, Header `Authorization` = `Bearer <your token>`, Request Body **JSON** with `lat` = *Current Location → Latitude* and `lon` = *Current Location → Longitude*.
+2. **Get Contents of URL**: `https://twistflix.ddns.net/paper/location`, Method **POST**, Header `X-Paper-Token` = `<your token>` (not `Authorization`: Shortcuts drops requests that carry that header and reports "The network connection was lost"), Request Body **JSON** with `lat` = *Current Location → Latitude* and `lon` = *Current Location → Longitude*.
 
 Run it once by hand to allow location access. To see your token on the server: `(Get-Content C:\Docker\morning-paper\config.json -Raw | ConvertFrom-Json).token`
 

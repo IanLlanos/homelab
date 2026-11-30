@@ -240,6 +240,38 @@ class TestServer(Base):
         self.assertEqual(json.loads(resp.read())["saved"], "Chicago, Illinois")
         conn.close()
 
+    def test_location_shortcut_style(self):
+        """Header X-Paper-Token and capitalised field names, as the iPhone sends them."""
+        import http.client
+        host, port = self.httpd.server_address
+        conn = http.client.HTTPConnection(host, port, timeout=5)
+        body = json.dumps({"Lat": 41.88, "Lon": -87.63}).encode()
+        conn.request("POST", "/api/location", body=iter([body]), encode_chunked=True,
+                     headers={"Content-Type": "application/json", "X-Paper-Token": "secret-token",
+                              "Transfer-Encoding": "chunked"})
+        resp = conn.getresponse()
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(json.loads(resp.read())["saved"], "Chicago, Illinois")
+        conn.close()
+
+    def test_refusal_reads_body_first(self):
+        """A 401 must still consume the body, so the socket closes cleanly."""
+        import socket
+        host, port = self.httpd.server_address
+        body = b'{"lat": 41.88, "lon": -87.63}'
+        chunked = b"%x\r\n" % len(body) + body + b"\r\n0\r\n\r\n"
+        req = (b"POST /api/location HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+               b"Authorization: Bearer wrong\r\nTransfer-Encoding: chunked\r\n\r\n" + chunked)
+        with socket.create_connection((host, port), timeout=5) as sock:
+            sock.sendall(req)
+            data = b""
+            while True:
+                part = sock.recv(4096)
+                if not part:
+                    break
+                data += part
+        self.assertIn(b" 401 ", data.split(b"\r\n", 1)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

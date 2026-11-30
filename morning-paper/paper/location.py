@@ -84,6 +84,7 @@ def reverse_geocode(lat, lon, cfg):
 
 def parse_coords(payload):
     """Accept {"lat":..,"lon":..}, {"latitude":..,"longitude":..} or {"location":"lat,lon"}."""
+    payload = {str(k).strip().lower(): v for k, v in payload.items()}
     lat = payload.get("lat", payload.get("latitude"))
     lon = payload.get("lon", payload.get("lng", payload.get("longitude")))
     if (lat is None or lon is None) and payload.get("location"):
