@@ -149,6 +149,14 @@ class TestPieces(Base):
         self.assertEqual(calls[0][0], feed["fallback"])
         self.assertEqual([i["title"] for i in items], ["Via Google"])
 
+    def test_image_skips_tracking_pixels(self):
+        pixel = '<img src="https://media.npr.org/include/images/tracking/npr-rss-pixel.png?story=1" />'
+        tiny = '<img src="https://example.com/t.gif" width="1" height="1">'
+        photo = '<img src="https://media.npr.org/assets/img/a.jpg?s=600&amp;c=85">'
+        self.assertIsNone(news._image({"content": [{"value": "<p>x</p>" + pixel}], "summary": ""}))
+        self.assertEqual(news._image({"content": [{"value": tiny + pixel + photo}]}),
+                         "https://media.npr.org/assets/img/a.jpg?s=600&c=85")
+
     def test_structured_data_and_feed_body_fallbacks(self):
         body = " ".join(fakes.PARAS)
         page = ('<html><head><script type="application/ld+json">'

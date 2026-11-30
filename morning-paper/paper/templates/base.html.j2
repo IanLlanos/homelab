@@ -33,6 +33,14 @@ function paperToggleTheme() {
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) { meta.setAttribute("content", dark ? "#141311" : "#f4efe3"); }
 }
+/* A photo that fails to load (or is a tiny tracking image) is removed, and the
+   story falls back to its text-only layout instead of an empty frame. */
+function paperNoPhoto(img) {
+  var fig = img.closest("figure");
+  var box = img.closest(".has-photo");
+  if (box) { box.classList.remove("has-photo"); }
+  if (fig) { fig.parentNode.removeChild(fig); }
+}
 </script>
 </head>
 <body class="{% if cfg.grayscale_photos %}gray-photos{% endif %}">

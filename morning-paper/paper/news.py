@@ -13,6 +13,10 @@ import trafilatura
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
 IMG_RE = re.compile(r"""<img[^>]+src=["']([^"']+)["']""", re.I)
+IMG_TAG_RE = re.compile(r"<img\b[^>]*>", re.I)
+TINY_RE = re.compile(r"""\b(width|height)=["']?[0-3]["'\s/>]""", re.I)
+# Feeds hide 1x1 tracking pixels in their HTML (NPR adds one to every story).
+TRACKER_RE = re.compile(r"pixel|tracking|tracker|beacon|1x1|spacer|feedburner|doubleclick|/count\b", re.I)
 WORD_RE = re.compile(r"[a-z0-9']+")
 # Article pages are fetched with ordinary browser headers. Several outlets (AP,
 # Politico, KERA, the Marshall Project) answer 403 to anything that looks like a bot.
@@ -78,17 +82,26 @@ def _image(entry):
     for key in ("media_content", "media_thumbnail"):
         for media in entry.get(key) or []:
             url = media.get("url")
-            if url and (media.get("medium", "image") == "image" or "image" in media.get("type", "image")):
+            if url and not TRACKER_RE.search(url) and (
+                    media.get("medium", "image") == "image" or "image" in media.get("type", "image")):
                 return url
     for enc in entry.get("enclosures") or []:
         if "image" in (enc.get("type") or "") and enc.get("href"):
             return enc["href"]
-    for content in entry.get("content") or []:
-        m = IMG_RE.search(content.get("value", ""))
-        if m:
-            return m.group(1)
-    m = IMG_RE.search(entry.get("summary", ""))
-    return m.group(1) if m else None
+    for html_text in [c.get("value", "") for c in entry.get("content") or []] + [entry.get("summary", "")]:
+        url = _first_photo(html_text)
+        if url:
+            return url
+    return None
+
+
+def _first_photo(html_text):
+    """The first real picture in an HTML fragment, skipping tracking pixels."""
+    for tag in IMG_TAG_RE.findall(html_text or ""):
+        m = IMG_RE.search(tag)
+        if m and not TRACKER_RE.search(m.group(1)) and not TINY_RE.search(tag):
+            return html.unescape(m.group(1))
+    return None
 
 
 GUARDIAN_API = "https://content.guardianapis.com/search"
