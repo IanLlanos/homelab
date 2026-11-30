@@ -172,6 +172,14 @@ def write_issue(issue, cfg, out_dir):
     sections = []
     for sec in issue["sections"]:
         rest = [s for s in sec["stories"] if s is not lead]
+        # The section's feature story should have something to read: put the
+        # first story with a summary at the top (with a photo if one has both).
+        for test in (lambda s: s.get("summary") and s.get("image"), lambda s: s.get("summary")):
+            best = next((s for s in rest if test(s)), None)
+            if best:
+                rest.remove(best)
+                rest.insert(0, best)
+                break
         sections.append({**sec, "stories": rest})
     page = env.get_template("issue.html.j2").render(issue=issue, lead=lead, sections=sections)
     (out_dir / "index.html").write_text(page, encoding="utf-8")

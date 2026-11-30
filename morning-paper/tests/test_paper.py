@@ -169,6 +169,20 @@ class TestPieces(Base):
                          apparent_encoding="utf-8")
         self.assertEqual(news.decode_page(page), "Texas \u2014 Entering")
 
+    def test_live_pages_menus_logos_and_event_links(self):
+        self.assertTrue(news.LIVE_TITLE_RE.search("Boston Celtics @ Dallas Mavericks: Live game updates, stats, play-by-play"))
+        self.assertFalse(news.LIVE_TITLE_RE.search("Musicians who live in Deep Ellum"))
+        real = "The Dallas City Council voted on Wednesday to expand the program to every district in the city."
+        self.assertEqual(news.lede(["Search Query", "for Search", "Search Home", real]), real)
+        self.assertTrue(news.LOGO_IMG_RE.search("https://www.dallasobserver.com/images/logo-share.png"))
+        self.assertFalse(news.LOGO_IMG_RE.search("https://media.npr.org/assets/img/2026/11/29/council.jpg"))
+        chosen = {"local": [{"link": "https://news.google.com/a", "gnews": True, "paragraphs": ["x"], "summary": "s"},
+                            {"link": "https://example.com/story", "gnews": False, "paragraphs": ["y"], "summary": "s"}]}
+        with mock.patch.object(news, "_resolve_gnews", lambda urls: {"https://news.google.com/a":
+                                                                    "https://www.dallasobserver.com/event/baseball-1"}):
+            news.add_full_text(chosen, {**self.cfg, "full_text": False})
+        self.assertEqual([s["link"] for s in chosen["local"]], ["https://example.com/story"])
+
     def test_structured_data_and_feed_body_fallbacks(self):
         body = " ".join(fakes.PARAS)
         page = ('<html><head><script type="application/ld+json">'

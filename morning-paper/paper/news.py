@@ -29,7 +29,11 @@ BROWSER_HEADERS = {
 # Hard paywalls: Google News local results from these never have readable text.
 PAYWALLED = {"The New York Times", "The Washington Post", "The Wall Street Journal",
              "The Dallas Morning News", "Bloomberg", "Bloomberg.com", "Financial Times"}
-SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live)/|sponsored|[/?&]page[/=]\d+", re.I)
+SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live|event|events|calendar|tickets)/|sponsored|[/?&]page[/=]\d+", re.I)
+# Live blogs and game trackers have no article text to reprint.
+LIVE_TITLE_RE = re.compile(r"\blive (?:game )?(?:updates|blog|coverage|scores?)\b|play-by-play|how to watch", re.I)
+# Site-wide default share images (an outlet's logo) aren't story photos.
+LOGO_IMG_RE = re.compile(r"logo|placeholder|fallback|default[-_]?(?:image|share|og|thumb)|site[-_]?image", re.I)
 # Not real stories: listing pages ("Page 4") and posts left in a CMS as tests.
 JUNK_TITLE_RE = re.compile(r"^\s*(?i:page\s*\d+|untitled|home(?:page)?)\s*$|^\s*TEST\b|^\s*(?i:test)\s*[-\u2013\u2014:|]")
 # Donation banners, newsletter pitches and audio-player labels that article
@@ -80,6 +84,13 @@ def _feed_body(entry):
         if sum(len(p) for p in paras) >= MIN_TEXT:
             return paras
     return []
+
+
+def lede(paras):
+    """A summary from the first real sentences, skipping short menu or caption
+    lines ("Search Query", "Search Home") that extraction sometimes keeps."""
+    good = [p for p in paras if len(p.split()) >= 12]
+    return shorten(" ".join(good[:3]))
 
 
 def shorten(text, words=55):
@@ -145,7 +156,8 @@ def fetch_guardian(feed, cfg, since):
     for res in resp.json().get("response", {}).get("results", []):
         fields = res.get("fields") or {}
         title, link = clean_text(res.get("webTitle")), res.get("webUrl")
-        if not title or not link or SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title):
+        if (not title or not link or SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title)
+                or LIVE_TITLE_RE.search(title)):
             continue
         try:
             published = datetime.fromisoformat(res["webPublicationDate"].replace("Z", "+00:00"))
@@ -154,7 +166,7 @@ def fetch_guardian(feed, cfg, since):
         if published and published < since:
             continue
         body = html_paragraphs(fields.get("body"))
-        summary = clean_text(fields.get("trailText")) or " ".join(body[:3])
+        summary = clean_text(fields.get("trailText")) or lede(body)
         items.append({
             "section": feed["section"], "source": feed["name"], "title": title, "link": link,
             "paragraphs": body if len(" ".join(body)) >= MIN_TEXT else [],
@@ -187,7 +199,7 @@ def fetch_feed(feed, cfg, since):
                 source = outlet
             if outlet in PAYWALLED:
                 continue
-        if SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title):
+        if SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title) or LIVE_TITLE_RE.search(title):
             continue  # videos, podcasts, live blogs, ads, listing pages and test posts
         published = _published(entry)
         if published and published < since:
@@ -202,7 +214,7 @@ def fetch_feed(feed, cfg, since):
                 continue
         body = [] if feed["kind"] == "gnews" else _feed_body(entry)
         if body and not summary:
-            summary = " ".join(body[:3])
+            summary = lede(body)
         items.append({
             "section": feed["section"], "source": source, "title": title, "link": link, "paragraphs": body,
             "gnews": feed["kind"] == "gnews", "summary": shorten(summary),
@@ -356,6 +368,11 @@ def add_full_text(chosen, cfg):
     for s in stories:
         if s["link"] in mapping:
             s["link"] = mapping[s["link"]]
+    # Google News links only show their real address once resolved: drop
+    # event listings, videos and the like found that way.
+    for key, lst in chosen.items():
+        chosen[key] = [s for s in lst if not SKIP_LINK_RE.search(s["link"])]
+    stories = [s for lst in chosen.values() for s in lst]
     if not cfg["full_text"]:
         return []
     errors = []
@@ -376,10 +393,11 @@ def add_full_text(chosen, cfg):
             errors.append(f"text {story['source']}: no article text found at {story['link']}"[:200])
         story["paragraphs"] = art["paragraphs"]
         story["author"] = art["author"]
-        if not story.get("image") and art["image"] and art["image"].startswith("http"):
+        if (not story.get("image") and art["image"] and art["image"].startswith("http")
+                and not LOGO_IMG_RE.search(art["image"])):
             story["image"] = art["image"]
         if not story["summary"] and art["paragraphs"]:
-            story["summary"] = shorten(" ".join(art["paragraphs"][:3]))
+            story["summary"] = lede(art["paragraphs"])
 
     with ThreadPoolExecutor(max_workers=cfg["fetch_workers"]) as pool:
         list(pool.map(work, stories))
