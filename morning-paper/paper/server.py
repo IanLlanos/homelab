@@ -84,6 +84,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("body too large")
 
     def _body(self):
+        self._raw_len = 0
         if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
             raw = self._read_chunked()
         else:
@@ -91,6 +92,7 @@ class Handler(BaseHTTPRequestHandler):
             if length > MAX_BODY:
                 raise ValueError("body too large")
             raw = self.rfile.read(length) if length else b""
+        self._raw_len = len(raw)
         ctype = self.headers.get("Content-Type", "")
         if "json" in ctype or raw.strip().startswith(b"{"):
             return json.loads(raw or b"{}")
@@ -163,6 +165,12 @@ class Handler(BaseHTTPRequestHandler):
                     raise body_error
                 lat, lon = location.parse_coords(payload)
             except (ValueError, TypeError, KeyError) as exc:
+                # Describe what arrived (never the token or the coordinates).
+                h = self.headers
+                shape = {k: type(v).__name__ for k, v in payload.items()} if isinstance(payload, dict) else type(payload).__name__
+                log.warning("Location refused: %s | Content-Type=%r Content-Length=%r Transfer-Encoding=%r "
+                            "Expect=%r body_bytes=%s fields=%s", exc, h.get("Content-Type"), h.get("Content-Length"),
+                            h.get("Transfer-Encoding"), h.get("Expect"), getattr(self, "_raw_len", "?"), shape)
                 return self._json(400, {"error": f"need lat and lon: {exc}"})
             place = location.save(lat, lon, self.cfg)
             return self._json(200, {"saved": location.label(place)})
