@@ -158,7 +158,7 @@ class TestPieces(Base):
                          "https://media.npr.org/assets/img/a.jpg?s=600&c=85")
 
     def test_junk_titles_boilerplate_and_encoding(self):
-        for junk in ("Page 4", "TEST - FC Dallas Advances", "Untitled"):
+        for junk in ("Page 4", "TEST - FC Dallas Advances", "Untitled", "- AP News"):
             self.assertTrue(news.JUNK_TITLE_RE.search(junk), junk)
         for real in ("Test scores rise in Dallas ISD", "Homeless shelters expand", "Page turners for winter"):
             self.assertFalse(news.JUNK_TITLE_RE.search(real), real)

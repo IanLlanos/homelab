@@ -103,7 +103,7 @@ http://paper.lan {
 | `home` | Dallas | Always-on weather box and fallback location |
 | `grayscale_photos` | `true` | Black-and-white photos for the old-paper look |
 | `retention_days` | `30` | How many days of issues to keep |
-| `stories` | politics 8, national 8, local 6, tech 8, long reads 3 | Stories per section |
+| `stories` | politics 12, national 12, local 10, tech 12, long reads 5 | Stories per section |
 | `disabled_feeds` | `[]` | Outlet names to leave out, e.g. `["Hacker News"]` |
 | `extra_feeds` | `[]` | More feeds: `{"section": "tech", "name": "Example", "kind": "rss", "url": "https://..."}` |
 

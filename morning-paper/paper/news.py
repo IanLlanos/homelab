@@ -35,7 +35,8 @@ LIVE_TITLE_RE = re.compile(r"\blive (?:game )?(?:updates|blog|coverage|scores?)\
 # Site-wide default share images (an outlet's logo) aren't story photos.
 LOGO_IMG_RE = re.compile(r"logo|placeholder|fallback|default[-_]?(?:image|share|og|thumb)|site[-_]?image", re.I)
 # Not real stories: listing pages ("Page 4") and posts left in a CMS as tests.
-JUNK_TITLE_RE = re.compile(r"^\s*(?i:page\s*\d+|untitled|home(?:page)?)\s*$|^\s*TEST\b|^\s*(?i:test)\s*[-\u2013\u2014:|]")
+JUNK_TITLE_RE = re.compile(r"^\s*(?i:page\s*\d+|untitled|home(?:page)?)\s*$|^\s*TEST\b|^\s*(?i:test)\s*[-\u2013\u2014:|]"
+                           r"|^\s*[-\u2013\u2014|]")
 # Donation banners, newsletter pitches and audio-player labels that article
 # extraction sometimes keeps as the first paragraph.
 BOILER_RE = re.compile(
@@ -204,6 +205,8 @@ def fetch_feed(feed, cfg, since):
             outlet = (entry.get("source") or {}).get("title")
             if outlet and title.endswith(" - " + outlet):
                 title = title[: -len(outlet) - 3]
+            if outlet and title.strip(" -\u2013\u2014|") in ("", outlet):
+                continue  # an outlet's home or topic page ("- AP News"), not a story
             if feed["name"] == "Google News" and outlet:
                 source = outlet
             if outlet in PAYWALLED:
