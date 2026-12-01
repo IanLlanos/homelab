@@ -16,10 +16,10 @@ os.environ["PAPER_DATA"] = str(TMP / "data")
 os.environ["PAPER_CONFIG"] = str(TMP / "config.json")
 (TMP / "config.json").write_text(json.dumps({"token": "secret-token", "port": 18790}))
 
-from paper import build, location, news, scheduler, server, settings, weather  # noqa: E402
+from paper import build, location, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
 from tests import fakes  # noqa: E402
 
-MODULES = (news, weather, location)
+MODULES = (news, weather, location, puzzles)
 
 
 class Base(unittest.TestCase):
@@ -256,6 +256,64 @@ class TestBuild(Base):
         build.build(self.cfg)
         issue = json.loads(next((settings.DATA_DIR / "issues").glob("*/issue.json")).read_text())
         self.assertEqual([b["name"] for b in issue["weather"]], ["Dallas", "Chicago, Illinois"])
+
+
+class TestPuzzles(Base):
+    def test_crossword_is_full_and_consistent(self):
+        words = puzzles.load_words()
+        for day in ("2026-12-01", "2026-12-02", "2027-03-15"):
+            cw = puzzles.crossword("ledger-" + day, words)
+            self.assertEqual(cw, puzzles.crossword("ledger-" + day, words))  # same day, same puzzle
+            grid = cw["cells"]
+            for d, dr, dc in (("across", 0, 1), ("down", 1, 0)):
+                for k in cw[d]:
+                    self.assertIn(k["answer"], words)
+                    self.assertEqual(words[k["answer"]], k["clue"])
+                    got = "".join(grid[k["row"] + i * dr][k["col"] + i * dc]["letter"] for i in range(k["len"]))
+                    self.assertEqual(got, k["answer"])
+                    self.assertEqual(grid[k["row"]][k["col"]]["num"], k["num"])
+            used = [k["answer"] for k in cw["across"] + cw["down"]]
+            self.assertEqual(len(used), len(set(used)))
+            self.assertTrue(all(c["letter"] for row in grid for c in row if not c["block"]))
+
+    def test_trivia_from_service_and_fallback(self):
+        tv = puzzles.trivia("x", self.cfg)
+        self.assertEqual(tv["source"], "Open Trivia Database")
+        self.assertEqual(tv["question"], 'Which planet is known as the "Red Planet"?')
+        self.assertIn("Mars", tv["choices"])
+        fakes.install(MODULES, fakes.make_get(fail=("opentdb",)))
+        tv = puzzles.trivia("x", self.cfg)
+        self.assertEqual(tv["source"], "The Morning Ledger")
+        self.assertIn(tv["answer"], tv["choices"])
+
+    def test_fallback_bank_is_sound(self):
+        bank = json.loads((puzzles.DATA / "trivia_fallback.json").read_text())
+        self.assertGreaterEqual(len(bank), 30)
+        for q in bank:
+            self.assertIn(q["answer"], q["choices"], q["question"])
+            self.assertEqual(len(set(q["choices"])), len(q["choices"]))
+
+    def test_build_prints_puzzles_and_keeps_them_on_rebuild(self):
+        from datetime import date, timedelta
+        today = datetime.now(self.cfg["tz"]).date()
+        build.build(self.cfg, day=today - timedelta(days=1))
+        build.build(self.cfg)
+        out = settings.DATA_DIR / "issues" / today.isoformat()
+        html = (out / "index.html").read_text()
+        self.assertIn("Puzzles &amp; Pastimes", html)
+        self.assertIn('class="cw-grid"', html)
+        self.assertIn("Yesterday's Answers", html)
+        self.assertIn("puzzles.js", html)
+        first = json.loads((out / "issue.json").read_text())["puzzles"]
+        fakes.install(MODULES, fakes.make_get(fail=("opentdb",)))
+        build.build(self.cfg, force=True)
+        again = json.loads((out / "issue.json").read_text())["puzzles"]
+        self.assertEqual(first, again)
+        import zipfile
+        with zipfile.ZipFile(out / "paper.epub") as z:
+            chapter = z.read("EPUB/puzzles.xhtml").decode()
+        self.assertIn("The Daily Mini", chapter)
+        self.assertIn("Answers", chapter)
 
 
 class TestServer(Base):

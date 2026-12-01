@@ -1,0 +1,54 @@
+{# Puzzles & Pastimes: the daily mini crossword and a trivia question.
+   Answers stay hidden until you ask; yesterday's are printed at the bottom. #}
+{% macro section(issue) %}
+{% set pz = issue.puzzles or {} %}
+{% set yd = issue.yesterday_puzzles or {} %}
+<section class="section section-puzzles" id="puzzles">
+  <h2 class="section-head"><span><span class="orn">✦</span> Puzzles &amp; Pastimes <span class="orn">✦</span></span></h2>
+  <div class="pz-cols">
+    {% if pz.crossword %}{% set cw = pz.crossword %}
+    <div class="pz-cross" data-date="{{ issue.date }}">
+      <h3 class="pz-head">The Daily Mini</h3>
+      <p class="pz-sub">Tap a square to type. Tap it again to switch between across and down.</p>
+      <div class="cw-wrap">
+        <div class="cw-grid" style="--n: {{ cw.size }}" role="grid" aria-label="Crossword">
+          {% for row in cw.cells %}{% set r = loop.index0 %}{% for cell in row %}{% set c = loop.index0 %}
+          {% if cell.block %}<div class="cw-cell cw-block" aria-hidden="true"></div>
+          {% else %}<label class="cw-cell">{% if cell.num %}<span class="cw-num">{{ cell.num }}</span>{% endif %}<input autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" data-r="{{ r }}" data-c="{{ c }}" data-a="{{ cell.letter }}" aria-label="Row {{ r + 1 }}, column {{ c + 1 }}"></label>{% endif %}
+          {% endfor %}{% endfor %}
+        </div>
+        <div class="cw-clues">
+          <div><h4>Across</h4><ol>{% for k in cw.across %}<li data-d="across" data-r="{{ k.row }}" data-c="{{ k.col }}" data-len="{{ k.len }}"><b>{{ k.num }}</b> {{ k.clue }}</li>{% endfor %}</ol></div>
+          <div><h4>Down</h4><ol>{% for k in cw.down %}<li data-d="down" data-r="{{ k.row }}" data-c="{{ k.col }}" data-len="{{ k.len }}"><b>{{ k.num }}</b> {{ k.clue }}</li>{% endfor %}</ol></div>
+        </div>
+      </div>
+      <p class="cw-actions"><button type="button" data-act="check">Check</button><button type="button" data-act="reveal">Reveal</button><button type="button" data-act="clear">Clear</button><span class="cw-msg" aria-live="polite"></span></p>
+    </div>
+    {% endif %}
+    {% if pz.trivia %}{% set tv = pz.trivia %}
+    <div class="pz-trivia" data-date="{{ issue.date }}">
+      <h3 class="pz-head">Trivia of the Day</h3>
+      {% if tv.category %}<p class="pz-sub">{{ tv.category }}</p>{% endif %}
+      <p class="tv-q">{{ tv.question }}</p>
+      <ol class="tv-choices" type="A">{% for ch in tv.choices %}<li><button type="button"{% if ch == tv.answer %} data-right="1"{% endif %}>{{ ch }}</button></li>{% endfor %}</ol>
+      <p class="tv-msg" aria-live="polite"></p>
+      <p class="pz-credit">{% if tv.source == "Open Trivia Database" %}Question from the <a href="https://opentdb.com/">Open Trivia Database</a> (CC BY-SA 4.0).{% else %}From the Ledger's own question box.{% endif %}</p>
+    </div>
+    {% endif %}
+  </div>
+  {% if yd.crossword or yd.trivia %}
+  <div class="pz-yesterday">
+    <h4>Yesterday's Answers</h4>
+    <div class="pz-yd-cols">
+      {% if yd.crossword %}{% set ycw = yd.crossword %}
+      <div class="cw-grid cw-solved" style="--n: {{ ycw.size }}" aria-label="Yesterday's crossword, solved">
+        {% for row in ycw.cells %}{% for cell in row %}<div class="cw-cell{% if cell.block %} cw-block{% endif %}">{% if not cell.block %}{% if cell.num %}<span class="cw-num">{{ cell.num }}</span>{% endif %}<span class="cw-letter">{{ cell.letter }}</span>{% endif %}</div>{% endfor %}{% endfor %}
+      </div>
+      {% endif %}
+      {% if yd.trivia %}<p class="pz-yd-trivia"><i>{{ yd.trivia.question }}</i><br>Answer: <b>{{ yd.trivia.answer }}</b></p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+<script src="/static/puzzles.js?v={{ static_version }}" defer></script>
+{% endmacro %}

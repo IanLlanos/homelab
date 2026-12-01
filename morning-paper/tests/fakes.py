@@ -91,6 +91,12 @@ def make_get(image_base="http://127.0.0.1:8799/img", fail=()):
             f = lookup[url]
             return Resp(rss(f["section"], f["name"].replace(" ", ""), len(f["name"]) % 3, image_base))
         host = urlparse(url).netloc
+        if host == "opentdb.com":
+            return Resp(json.dumps({"response_code": 0, "results": [{
+                "category": "General Knowledge", "type": "multiple", "difficulty": "easy",
+                "question": "Which planet is known as the &quot;Red Planet&quot;?",
+                "correct_answer": "Mars", "incorrect_answers": ["Venus", "Jupiter", "Mercury"]}]}),
+                ctype="application/json")
         if host == "api.open-meteo.com":
             days = ["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23"]
             return Resp(json.dumps({

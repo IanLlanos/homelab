@@ -5,7 +5,7 @@ import shutil
 import threading
 from datetime import date, datetime, timedelta, timezone
 
-from . import location, news, render, weather
+from . import location, news, puzzles, render, weather
 from .settings import data_dir
 from .sources import SECTIONS, all_feeds
 
@@ -106,6 +106,8 @@ def _build(cfg, day, force):
         ],
         "errors": {"feeds": feed_errors, "weather": weather_errors, "text": text_errors},
     }
+    issue["puzzles"] = _puzzles(cfg, day, out_dir)
+    issue["yesterday_puzzles"] = _stored_puzzles(issues_dir() / (day - timedelta(days=1)).isoformat())
     # Number every story so story pages have stable addresses.
     n = 0
     for sec in issue["sections"]:
@@ -128,6 +130,26 @@ def _build(cfg, day, force):
     log.info("Built %s: %d stories, %d feed errors", day, total, len(feed_errors))
     return {"status": "built", "date": day.isoformat(), "stories": total,
             "feed_errors": feed_errors, "weather_errors": weather_errors}
+
+
+def _stored_puzzles(folder):
+    try:
+        return json.loads((folder / "issue.json").read_text(encoding="utf-8")).get("puzzles") or {}
+    except Exception:
+        return {}
+
+
+def _puzzles(cfg, day, out_dir):
+    """Today's crossword and trivia. A rebuild keeps the same ones, so answers
+    you've already filled in don't change under you."""
+    kept = _stored_puzzles(out_dir)
+    if kept.get("crossword") and kept.get("trivia"):
+        return kept
+    try:
+        return puzzles.make(day, cfg)
+    except Exception:
+        log.exception("Puzzles failed")
+        return {}
 
 
 def _prune(cfg):

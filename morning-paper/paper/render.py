@@ -8,7 +8,7 @@ from markupsafe import Markup
 
 from .settings import PACKAGE_DIR, data_dir
 
-STATIC_VERSION = "6"
+STATIC_VERSION = "7"
 
 
 def _dt(value, tz):
@@ -246,6 +246,13 @@ def write_epub(issue, cfg, path):
         ch.add_item(css)
         chapters.append(ch)
 
+    pz = _epub_puzzles(issue)
+    if pz:
+        ch = epub.EpubHtml(title="Puzzles", file_name="puzzles.xhtml", lang="en")
+        ch.content = pz
+        ch.add_item(css)
+        chapters.append(ch)
+
     for ch in chapters:
         book.add_item(ch)
     book.toc = chapters
@@ -253,3 +260,34 @@ def write_epub(issue, cfg, path):
     book.add_item(epub.EpubNav())
     book.spine = ["nav"] + chapters
     epub.write_epub(str(path), book)
+
+
+def _epub_puzzles(issue):
+    """Clues and the trivia question for e-readers. Answers sit at the end of the chapter."""
+    pz = issue.get("puzzles") or {}
+    yd = issue.get("yesterday_puzzles") or {}
+    parts, answers = [], []
+    cw = pz.get("crossword")
+    if cw:
+        parts.append("<h1>The Daily Mini</h1><p class='meta'>Grid (# is a black square)</p><pre>")
+        for row in cw["cells"]:
+            parts.append(" ".join("#" if c["block"] else (str(c["num"]) if c["num"] else ".") for c in row) + "\n")
+        parts.append("</pre>")
+        for d in ("across", "down"):
+            parts.append(f"<h2>{d.title()}</h2>")
+            parts.extend(f"<p>{k['num']}. {html.escape(k['clue'])} ({k['len']})</p>" for k in cw[d])
+        answers.append("Crossword: " + "; ".join(
+            f"{k['num']}{d[0].upper()} {k['answer']}" for d in ("across", "down") for k in cw[d]))
+    tv = pz.get("trivia")
+    if tv:
+        parts.append("<h1>Trivia of the Day</h1>")
+        parts.append(f"<p>{html.escape(tv['question'])}</p>")
+        parts.extend(f"<p>{'ABCD'[i]}. {html.escape(c)}</p>" for i, c in enumerate(tv["choices"]))
+        answers.append("Trivia: " + html.escape(tv["answer"]))
+    if not parts:
+        return ""
+    parts.append("<h2>Answers</h2>")
+    parts.extend(f"<p class='meta'>{a}</p>" for a in answers)
+    if yd.get("trivia"):
+        parts.append(f"<p class='meta'>Yesterday's trivia: {html.escape(yd['trivia']['answer'])}</p>")
+    return "".join(parts)
