@@ -24,7 +24,7 @@ $embed = @{
 $payload = @{
     username         = 'Server Status'
     content          = $(if ($Test) { 'TEST (no @everyone)' } else { '@everyone' })
-    allowed_mentions = @{ parse = $(if ($Test) { @() } else { @('everyone') }) }
+    allowed_mentions = @{ parse = @(if ($Test) { } else { 'everyone' }) }
     embeds           = @($embed)
     attachments      = @(@{ id = 0; filename = 'wrapped-2026.png' })
 }
