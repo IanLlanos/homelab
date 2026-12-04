@@ -93,7 +93,8 @@ def make_get(image_base="http://127.0.0.1:8799/img", fail=()):
         host = urlparse(url).netloc
         if host == "opentdb.com":
             return Resp(json.dumps({"response_code": 0, "results": [{
-                "category": "General Knowledge", "type": "multiple", "difficulty": "easy",
+                "category": "General Knowledge", "type": "multiple",
+                "difficulty": (params or {}).get("difficulty", "medium"),
                 "question": "Which planet is known as the &quot;Red Planet&quot;?",
                 "correct_answer": "Mars", "incorrect_answers": ["Venus", "Jupiter", "Mercury"]}]}),
                 ctype="application/json")

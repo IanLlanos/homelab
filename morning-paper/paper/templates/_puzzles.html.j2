@@ -28,7 +28,7 @@
     {% if pz.trivia %}{% set tv = pz.trivia %}
     <div class="pz-trivia" data-date="{{ issue.date }}">
       <h3 class="pz-head">Trivia of the Day</h3>
-      {% if tv.category %}<p class="pz-sub">{{ tv.category }}</p>{% endif %}
+      {% if tv.category or tv.difficulty %}<p class="pz-sub">{{ [tv.category, tv.difficulty]|select|join(" · ") }}</p>{% endif %}
       <p class="tv-q">{{ tv.question }}</p>
       <ol class="tv-choices" type="A">{% for ch in tv.choices %}<li><button type="button"{% if ch == tv.answer %} data-right="1"{% endif %}>{{ ch }}</button></li>{% endfor %}</ol>
       <p class="tv-msg" aria-live="polite"></p>

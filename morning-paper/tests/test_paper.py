@@ -286,6 +286,34 @@ class TestPuzzles(Base):
         self.assertEqual(tv["source"], "The Morning Ledger")
         self.assertIn(tv["answer"], tv["choices"])
 
+    def test_trivia_rotates_category_and_skips_easy(self):
+        calls = []
+
+        def get(url, params=None, **kw):
+            calls.append(dict(params))
+            if len(calls) == 1:  # first category has nothing at this level
+                return fakes.Resp(json.dumps({"response_code": 1, "results": []}), ctype="application/json")
+            return fakes.Resp(json.dumps({"response_code": 0, "results": [{
+                "category": "Entertainment: Film", "difficulty": params["difficulty"],
+                "question": "Q?", "correct_answer": "A", "incorrect_answers": ["B", "C", "D"]}]}),
+                ctype="application/json")
+
+        with mock.patch.object(puzzles.requests, "get", get), mock.patch.object(puzzles.time, "sleep") as nap:
+            tv = puzzles.trivia("ledger-2026-12-05", self.cfg)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(nap.call_count, 1)  # waits out the site's 5-second limit
+        self.assertNotEqual(calls[0]["category"], calls[1]["category"])
+        self.assertEqual(tv["category"], "Film")
+        self.assertIn(tv["difficulty"], ("Medium", "Hard"))
+        days = [puzzles.random.Random("ledger-2026-12-%02d" % d).sample(puzzles.CATEGORIES, 24)[0] for d in range(1, 29)]
+        self.assertGreater(len(set(days)), 10)  # categories vary from day to day
+        for d in range(1, 29):
+            with mock.patch.object(puzzles.requests, "get", get), mock.patch.object(puzzles.time, "sleep"):
+                calls.clear()
+                calls.append({})  # skip the empty first answer
+                puzzles.trivia("ledger-2026-12-%02d" % d, self.cfg)
+            self.assertIn(calls[-1]["difficulty"], ("medium", "hard"))
+
     def test_fallback_bank_is_sound(self):
         bank = json.loads((puzzles.DATA / "trivia_fallback.json").read_text())
         self.assertGreaterEqual(len(bank), 30)

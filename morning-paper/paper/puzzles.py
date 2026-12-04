@@ -171,23 +171,55 @@ def _fallback_trivia(rng):
     return q
 
 
-def trivia(seed, cfg):
-    """One multiple-choice question. Open Trivia Database first (CC BY-SA 4.0)."""
+# Every Open Trivia DB category (9 General Knowledge ... 32 Cartoons & Animations).
+CATEGORIES = list(range(9, 33))
+DIFFICULTIES = ["medium", "hard"]
+
+
+def _tidy_category(name):
+    name = html.unescape(name or "")
+    for prefix in ("Entertainment: ", "Science: "):
+        if name.startswith(prefix):
+            name = name[len(prefix):]
+    return name.replace("General Knowledge", "General")
+
+
+def trivia(seed, cfg, tries=3, pause=5.5):
+    """One multiple-choice question from Open Trivia Database (CC BY-SA 4.0).
+    Each day draws a random category and a medium or hard difficulty, seeded by
+    the date. Small categories can run out of a difficulty, so it tries a few
+    others (the site allows one request every 5 seconds) before the built-in bank."""
     rng = random.Random(seed)
-    try:
-        resp = requests.get(OTDB, params={"amount": 1, "type": "multiple", "category": 9},
-                            headers={"User-Agent": cfg["user_agent"]}, timeout=15)
-        resp.raise_for_status()
-        item = resp.json()["results"][0]
-        answer = html.unescape(item["correct_answer"])
-        choices = [html.unescape(x) for x in item["incorrect_answers"]] + [answer]
-        rng.shuffle(choices)
-        return {"question": html.unescape(item["question"]), "choices": choices, "answer": answer,
-                "category": html.unescape(item.get("category", "")).replace("General Knowledge", "General"),
-                "source": "Open Trivia Database"}
-    except Exception as exc:
-        log.warning("Trivia service unavailable (%s); using the built-in bank", exc)
-        return _fallback_trivia(rng)
+    cats = rng.sample(CATEGORIES, len(CATEGORIES))
+    last = "no answer"
+    for i in range(tries):
+        level = rng.choice(DIFFICULTIES)
+        if i:
+            time.sleep(pause)
+        try:
+            resp = requests.get(OTDB, params={"amount": 1, "type": "multiple", "category": cats[i],
+                                              "difficulty": level},
+                                headers={"User-Agent": cfg["user_agent"]}, timeout=15)
+            resp.raise_for_status()
+            data = resp.json()
+            if data.get("response_code") != 0 or not data.get("results"):
+                last = "category %s/%s: code %s" % (cats[i], level, data.get("response_code"))
+                continue
+            item = data["results"][0]
+            answer = html.unescape(item["correct_answer"])
+            choices = [html.unescape(x) for x in item["incorrect_answers"]] + [answer]
+            rng.shuffle(choices)
+            return {"question": html.unescape(item["question"]), "choices": choices, "answer": answer,
+                    "category": _tidy_category(item.get("category")),
+                    "difficulty": (item.get("difficulty") or level).title(),
+                    "source": "Open Trivia Database"}
+        except Exception as exc:
+            last = str(exc)
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status != 429:  # only a rate limit is worth another try
+                break
+    log.warning("Trivia service unavailable (%s); using the built-in bank", last)
+    return _fallback_trivia(rng)
 
 
 def make(day, cfg):
