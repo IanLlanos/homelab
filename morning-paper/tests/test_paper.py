@@ -16,10 +16,10 @@ os.environ["PAPER_DATA"] = str(TMP / "data")
 os.environ["PAPER_CONFIG"] = str(TMP / "config.json")
 (TMP / "config.json").write_text(json.dumps({"token": "secret-token", "port": 18790}))
 
-from paper import build, location, news, scheduler, server, settings, weather  # noqa: E402
+from paper import build, location, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
 from tests import fakes  # noqa: E402
 
-MODULES = (news, weather, location)
+MODULES = (news, weather, location, puzzles)
 
 
 class Base(unittest.TestCase):
@@ -31,6 +31,7 @@ class Base(unittest.TestCase):
         # Google News link decoding needs the network; skip it in tests.
         self._dec = mock.patch.object(news, "_resolve_gnews", lambda urls: {})
         self._dec.start()
+        puzzles.PAUSE = 0
 
     def tearDown(self):
         for m, g in zip(MODULES, self._orig):
@@ -256,6 +257,103 @@ class TestBuild(Base):
         build.build(self.cfg)
         issue = json.loads(next((settings.DATA_DIR / "issues").glob("*/issue.json")).read_text())
         self.assertEqual([b["name"] for b in issue["weather"]], ["Dallas", "Chicago, Illinois"])
+
+
+class TestPuzzles(Base):
+    def test_crossword_is_full_and_consistent(self):
+        words = puzzles.load_words()
+        for day in ("2026-12-01", "2026-12-02", "2027-03-15"):
+            cw = puzzles.crossword("ledger-" + day, words)
+            self.assertEqual(cw, puzzles.crossword("ledger-" + day, words))  # same day, same puzzle
+            grid = cw["cells"]
+            for d, dr, dc in (("across", 0, 1), ("down", 1, 0)):
+                for k in cw[d]:
+                    self.assertIn(k["answer"], words)
+                    self.assertEqual(words[k["answer"]], k["clue"])
+                    got = "".join(grid[k["row"] + i * dr][k["col"] + i * dc]["letter"] for i in range(k["len"]))
+                    self.assertEqual(got, k["answer"])
+                    self.assertEqual(grid[k["row"]][k["col"]]["num"], k["num"])
+            used = [k["answer"] for k in cw["across"] + cw["down"]]
+            self.assertEqual(len(used), len(set(used)))
+            self.assertTrue(all(c["letter"] for row in grid for c in row if not c["block"]))
+
+    def test_trivia_from_service_and_fallback(self):
+        with mock.patch.object(puzzles.time, "sleep"):
+            tvs = puzzles.trivia("x", self.cfg)
+        self.assertEqual(len(tvs), 2)
+        self.assertEqual({tv["source"] for tv in tvs}, {"Open Trivia Database"})
+        self.assertIn('Which planet is known as the "Red Planet"?', [tv["question"] for tv in tvs + puzzles.trivia("y", self.cfg) + puzzles.trivia("z", self.cfg)])
+        self.assertTrue(all(tv["answer"] in tv["choices"] for tv in tvs))
+        self.assertNotIn("&quot;", json.dumps(tvs))
+        fakes.install(MODULES, fakes.make_get(fail=("opentdb",)))
+        with mock.patch.object(puzzles.time, "sleep"):
+            tvs = puzzles.trivia("x", self.cfg)
+        self.assertEqual(len(tvs), 2)
+        self.assertEqual({tv["source"] for tv in tvs}, {"The Morning Ledger"})
+        self.assertNotEqual(tvs[0]["question"], tvs[1]["question"])
+        for tv in tvs:
+            self.assertIn(tv["answer"], tv["choices"])
+        self.assertEqual(puzzles.questions({"trivia": tvs[0]}), [tvs[0]])  # older one-question issues
+
+    def test_trivia_rotates_category_and_skips_easy(self):
+        calls = []
+
+        def get(url, params=None, **kw):
+            calls.append(dict(params))
+            if len(calls) == 1:  # first category has nothing at this level
+                return fakes.Resp(json.dumps({"response_code": 1, "results": []}), ctype="application/json")
+            return fakes.Resp(json.dumps({"response_code": 0, "results": [{
+                "category": "Entertainment: Film", "difficulty": params["difficulty"],
+                "question": "Q%d?" % len(calls), "correct_answer": "A", "incorrect_answers": ["B", "C", "D"]}]}),
+                ctype="application/json")
+
+        with mock.patch.object(puzzles.requests, "get", get), mock.patch.object(puzzles.time, "sleep") as nap:
+            tvs = puzzles.trivia("ledger-2026-12-05", self.cfg)
+        self.assertEqual(len(calls), 3)  # one empty category, then two questions
+        self.assertEqual(nap.call_count, 2)  # waits out the site's 5-second limit between requests
+        self.assertEqual(len({c["category"] for c in calls}), 3)
+        self.assertEqual([tv["question"] for tv in tvs], ["Q2?", "Q3?"])
+        self.assertEqual(tvs[0]["category"], "Film")
+        firsts = set()
+        for d in range(1, 29):
+            calls.clear()
+            calls.append({})  # skip the empty first answer
+            with mock.patch.object(puzzles.requests, "get", get), mock.patch.object(puzzles.time, "sleep"):
+                tvs = puzzles.trivia("ledger-2026-12-%02d" % d, self.cfg)
+            self.assertNotEqual(calls[1]["category"], calls[2]["category"])
+            self.assertTrue(all(c["difficulty"] in ("medium", "hard") for c in calls[1:]))
+            self.assertTrue(all(tv["difficulty"] in ("Medium", "Hard") for tv in tvs))
+            firsts.add(calls[1]["category"])
+        self.assertGreater(len(firsts), 10)  # categories vary from day to day
+
+    def test_fallback_bank_is_sound(self):
+        bank = json.loads((puzzles.DATA / "trivia_fallback.json").read_text())
+        self.assertGreaterEqual(len(bank), 30)
+        for q in bank:
+            self.assertIn(q["answer"], q["choices"], q["question"])
+            self.assertEqual(len(set(q["choices"])), len(q["choices"]))
+
+    def test_build_prints_puzzles_and_keeps_them_on_rebuild(self):
+        from datetime import date, timedelta
+        today = datetime.now(self.cfg["tz"]).date()
+        build.build(self.cfg, day=today - timedelta(days=1))
+        build.build(self.cfg)
+        out = settings.DATA_DIR / "issues" / today.isoformat()
+        html = (out / "index.html").read_text()
+        self.assertIn("Puzzles &amp; Pastimes", html)
+        self.assertIn('class="cw-grid"', html)
+        self.assertIn("Yesterday's Answers", html)
+        self.assertIn("puzzles.js", html)
+        first = json.loads((out / "issue.json").read_text())["puzzles"]
+        fakes.install(MODULES, fakes.make_get(fail=("opentdb",)))
+        build.build(self.cfg, force=True)
+        again = json.loads((out / "issue.json").read_text())["puzzles"]
+        self.assertEqual(first, again)
+        import zipfile
+        with zipfile.ZipFile(out / "paper.epub") as z:
+            chapter = z.read("EPUB/puzzles.xhtml").decode()
+        self.assertIn("The Daily Mini", chapter)
+        self.assertIn("Answers", chapter)
 
 
 class TestServer(Base):

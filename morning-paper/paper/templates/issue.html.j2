@@ -1,5 +1,6 @@
 {% extends "base.html.j2" %}
 {% import "_weather.html.j2" as wx %}
+{% import "_puzzles.html.j2" as pz %}
 {% block title %}{{ cfg.paper_name }} · {{ issue.date|longdate }}{% endblock %}
 {% block body %}
 <div class="page">
@@ -69,6 +70,8 @@
   </div>
 </section>
 {% endfor %}
+
+{% if issue.puzzles %}{{ pz.section(issue) }}{% endif %}
 
 <section class="section section-weather" id="weather">
   <h2 class="section-head"><span><span class="orn">✦</span> The Weather Almanac <span class="orn">✦</span></span></h2>

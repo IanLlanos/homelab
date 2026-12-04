@@ -1,0 +1,1410 @@
+# Words and clues for the daily mini crossword. One per line: WORD|Clue
+# Plain, family-friendly words; clues written for this paper.
+ACE|Top card in many games
+ACT|Part of a play
+ADD|Sum up
+AGE|Number of birthdays
+AGO|In the past
+AID|Help
+AIM|Point at a target
+AIR|What we breathe
+ALE|Pub pour
+ALL|Every one
+AND|Plus
+ANT|Picnic pest
+ANY|Whichever
+APE|Gorilla, for one
+APT|Fitting
+ARC|Curved path
+ARK|Noah's boat
+ARM|Limb with an elbow
+ART|Museum display
+ASH|Fireplace residue
+ASK|Pose a question
+ATE|Had dinner
+AWE|Wonder
+AXE|Lumberjack's tool
+BAD|Not good
+BAG|Grocery carrier
+BAN|Prohibit
+BAR|Chocolate ___
+BAT|Baseball stick
+BAY|Body of water partly enclosed by land
+BED|Place to sleep
+BEE|Honey maker
+BET|Wager
+BID|Auction offer
+BIG|Large
+BIN|Storage container
+BIT|Small piece
+BOA|Feathery scarf
+BOW|Archer's weapon
+BOX|Cardboard container
+BOY|Young man
+BUD|Flower-to-be
+BUG|Insect
+BUN|Burger holder
+BUS|School ride
+BUT|However
+BUY|Purchase
+CAB|Taxi
+CAN|Soda container
+CAP|Baseball hat
+CAR|Sedan or coupe
+CAT|Feline pet
+COW|Dairy animal
+CRY|Shed tears
+CUB|Young bear
+CUP|Mug
+CUT|Snip
+DAD|Pop
+DAY|Twenty-four hours
+DEN|Lion's home
+DEW|Morning moisture on grass
+DID|Performed
+DIG|Use a shovel
+DIM|Not bright
+DOE|Female deer
+DOG|Fetch player
+DOT|Tiny spot
+DRY|Not wet
+DUE|Owed
+DYE|Hair color product
+EAR|Hearing organ
+EAT|Have a meal
+EEL|Slippery fish
+EGG|Omelet need
+ELF|Santa's helper
+ELK|Large deer
+ELM|Shade tree
+EMU|Big flightless bird
+END|Finish
+ERA|Historical period
+ERR|Make a mistake
+EVE|Night before a holiday
+EYE|Organ of sight
+FAN|Ceiling cooler
+FAR|Distant
+FEW|Not many
+FIG|Fruit in a Newton
+FIN|Shark's back feature
+FIT|In shape
+FIX|Repair
+FLY|Buzzing pest
+FOG|Low cloud
+FOX|Sly animal
+FUN|Enjoyment
+FUR|Mink's coat
+GAP|Opening
+GAS|Fuel
+GEM|Jewel
+GET|Obtain
+GUM|Chewy treat
+GYM|Workout spot
+HAM|Holiday roast
+HAT|Head cover
+HAY|Horse feed
+HEN|Egg layer
+HID|Stayed out of sight
+HIP|Joint below the waist
+HIT|Chart topper
+HOP|Bunny's move
+HOT|Like a Dallas summer
+HUB|Center of activity
+HUG|Embrace
+HUM|Sing with closed lips
+ICE|Frozen water
+ICY|Slippery, in winter
+INK|Pen filler
+INN|Roadside lodging
+ION|Charged particle
+IVY|Climbing plant
+JAM|Toast spread
+JAR|Pickle holder
+JET|Fast plane
+JOB|Occupation
+JOG|Light run
+JOY|Happiness
+KEY|Lock opener
+KID|Child
+KIN|Relatives
+KIT|First-aid ___
+LAB|Science room
+LAP|Track circuit
+LAW|Statute
+LAY|Put down
+LEG|Table support
+LET|Allow
+LID|Pot top
+LIE|Fib
+LIP|Part of a smile
+LOG|Firewood piece
+LOT|Parking area
+LOW|Not high
+MAD|Angry
+MAP|Atlas page
+MAT|Yoga ___
+MAY|Spring month
+MEN|Gentlemen
+MET|Encountered
+MIX|Blend
+MOB|Angry crowd
+MOM|Ma
+MOP|Floor cleaner
+MUD|Wet dirt
+MUG|Coffee cup
+NAP|Short sleep
+NET|Tennis court divider
+NEW|Brand-new
+NOD|Yes gesture
+NOR|Neither's partner
+NOT|Negative word
+NOW|At this moment
+NUT|Almond or pecan
+OAK|Acorn tree
+OAR|Rowing blade
+OAT|Granola grain
+ODD|Strange
+ODE|Poem of praise
+OFF|Not on
+OIL|Crude product
+OLD|Aged
+ONE|Single
+OPT|Choose
+ORB|Sphere
+ORE|Mined rock
+OUR|Belonging to us
+OUT|Not in
+OWE|Be in debt
+OWL|Night bird
+OWN|Possess
+PAD|Notepad
+PAL|Buddy
+PAN|Skillet
+PAR|Golf standard
+PAT|Light tap
+PAW|Dog's foot
+PAY|Salary
+PEA|Pod veggie
+PEN|Writing tool
+PET|Dog or cat
+PIE|Thanksgiving dessert
+PIG|Sty dweller
+PIN|Bowling target
+PIT|Peach stone
+POD|Pea holder
+POP|Soda
+POT|Cooking vessel
+PUN|Wordplay
+PUT|Place
+RAG|Cleaning cloth
+RAM|Male sheep
+RAN|Sprinted
+RAT|Rodent
+RAW|Uncooked
+RAY|Beam of light
+RED|Ruby color
+RIB|Barbecue cut
+RID|Free (of)
+RIM|Edge
+RIP|Tear
+ROD|Fishing pole
+ROW|Line of seats
+RUB|Massage
+RUG|Floor covering
+RUN|Jog
+SAD|Unhappy
+SAP|Tree fluid
+SAT|Took a seat
+SAW|Carpenter's tool
+SAY|Speak
+SEA|Ocean
+SEE|Look at
+SET|Ready, ___, go
+SEW|Use a needle
+SHY|Timid
+SIP|Small drink
+SIR|Formal address
+SIT|Take a seat
+SKI|Snow glider
+SKY|Blue above
+SLY|Cunning
+SOB|Cry
+SON|Male child
+SOY|___ sauce
+SPA|Relaxing retreat
+SPY|Secret agent
+STY|Pig pen
+SUM|Total
+SUN|Star of our solar system
+TAB|Bar bill
+TAN|Beach color
+TAP|Faucet
+TAR|Road goo
+TEA|Earl Grey, for one
+TEE|Golf peg
+TEN|Perfect score
+TIE|Draw
+TIN|Can metal
+TIP|Gratuity
+TOE|Foot digit
+TON|Two thousand pounds
+TOP|Spinning toy
+TOY|Plaything
+TRY|Attempt
+TUB|Bath
+TWO|Pair
+USE|Utilize
+VAN|Minibus
+VET|Animal doctor
+WAR|Battle
+WAX|Candle material
+WAY|Path
+WEB|Spider's creation
+WET|Soaked
+WIG|Fake hair
+WIN|Victory
+WIT|Humor
+WON|Took first
+YAK|Himalayan ox
+YAM|Sweet potato
+YEN|Japanese currency
+YES|Affirmative
+YET|Still
+YOU|Me's counterpart
+ZIP|Fastener
+ZOO|Animal park
+ABLE|Capable
+ACES|Top cards
+ACHE|Dull pain
+ACID|Lemon juice quality
+ACRE|Farm unit
+AGED|Grew older
+AIDE|Assistant
+ALOE|Soothing plant
+ALSO|Too
+AREA|Region
+ARIA|Opera solo
+ARMS|Limbs
+ARMY|Military force
+ARTS|Painting and music
+ATOM|Tiny particle
+AUNT|Parent's sister
+AWAY|Not home
+BABY|Infant
+BACK|Rear
+BAKE|Make bread
+BALL|Round toy
+BAND|Musical group
+BANK|Money keeper
+BARN|Farm building
+BASE|Home plate, for one
+BATH|Tub soak
+BEAD|Necklace piece
+BEAK|Bird's bill
+BEAM|Ray
+BEAN|Pinto or lima
+BEAR|Grizzly
+BEAT|Defeat
+BEEF|Steak meat
+BELL|Church sound
+BELT|Pants holder
+BEND|Curve
+BEST|Top
+BIKE|Two-wheeler
+BILL|Invoice
+BIRD|Robin, for one
+BITE|Nibble
+BLUE|Sky color
+BOAT|Yacht, for one
+BODY|Torso
+BOIL|Heat water
+BOLD|Brave
+BONE|Skeleton part
+BOOK|Novel
+BOOT|Cowboy footwear
+BORN|Delivered
+BOSS|Supervisor
+BOTH|The two
+BOWL|Cereal dish
+BULL|Rodeo animal
+BURN|Scorch
+BUSY|Occupied
+CAFE|Coffee shop
+CAKE|Birthday dessert
+CALL|Phone
+CALM|Peaceful
+CAMP|Tent site
+CARD|Greeting ___
+CARE|Concern
+CART|Shopping ___
+CASE|Court matter
+CASH|Bills and coins
+CAST|Movie actors
+CAVE|Bat home
+CELL|Jail room
+CHEF|Kitchen boss
+CHIN|Face part below the mouth
+CHIP|Potato snack
+CITY|Dallas, for one
+CLAP|Applaud
+CLAY|Pottery material
+CLUB|Golf stick
+COAL|Miner's find
+COAT|Winter wear
+CODE|Programmer's work
+COIN|Quarter or dime
+COLD|Chilly
+COOK|Prepare food
+COOL|Hip
+COPY|Duplicate
+CORE|Apple center
+CORN|Cob grain
+COST|Price
+CREW|Ship's staff
+CROP|Harvest
+CUBE|Ice ___
+CURE|Remedy
+DARE|Challenge
+DARK|Unlit
+DATA|Facts and figures
+DATE|Calendar day
+DAWN|Sunrise
+DEAL|Bargain
+DEAR|Beloved
+DEBT|What's owed
+DECK|Ship's floor
+DEEP|Not shallow
+DEER|Bambi, for one
+DESK|Office furniture
+DIAL|Clock face
+DICE|Game cubes
+DIET|Eating plan
+DIME|Ten cents
+DIRT|Soil
+DISH|Plate
+DIVE|Plunge
+DOCK|Pier
+DOOR|Entryway
+DOSE|Medicine amount
+DOVE|Peace bird
+DOWN|Not up
+DRAW|Sketch
+DROP|Fall
+DRUM|Beat keeper
+DUCK|Quacker
+DUSK|Twilight
+DUST|Furniture film
+DUTY|Obligation
+EACH|Every one
+EARL|British noble
+EARN|Make money
+EARS|Hearing organs
+EASE|Comfort
+EAST|Sunrise direction
+EASY|Simple
+EATS|Has a meal
+ECHO|Sound repeat
+EDEN|Paradise
+EDGE|Rim
+EDIT|Revise
+ELSE|Otherwise
+ENDS|Finishes
+ERAS|Ages
+EVEN|Level
+EVER|At any time
+EXIT|Way out
+FACE|Visage
+FACT|Truth
+FADE|Grow dim
+FAIL|Flunk
+FAIR|Just
+FALL|Autumn
+FAME|Celebrity
+FARM|Ranch
+FAST|Quick
+FEAR|Dread
+FEED|Nourish
+FEEL|Sense
+FEET|Toes' place
+FILE|Folder
+FILM|Movie
+FIND|Locate
+FINE|Okay
+FIRE|Flames
+FIRM|Company
+FISH|Trout or bass
+FLAG|Banner
+FLAT|Level
+FLEA|Dog pest
+FLOW|Stream
+FOAM|Latte topping
+FOLD|Crease
+FOOD|Grub
+FOOL|Dupe
+FOOT|Twelve inches
+FORK|Utensil with tines
+FORM|Shape
+FORT|Stronghold
+FREE|At no cost
+FROG|Pond hopper
+FUEL|Gas
+FULL|Stuffed
+GAME|Match
+GATE|Airport waiting area
+GEAR|Equipment
+GIFT|Present
+GIRL|Young woman
+GLAD|Happy
+GLUE|Adhesive
+GOAL|Aim
+GOAT|Bearded barnyard animal
+GOLD|Medal for first
+GOLF|Sport with tees
+GONE|Away
+GOOD|Fine
+GOWN|Formal dress
+GRAB|Snatch
+GRAY|Cloudy color
+GREW|Got bigger
+GRID|Crossword layout
+GRIN|Smile
+GROW|Expand
+HAIL|Icy precipitation
+HAIR|Barber's work
+HALF|Fifty percent
+HALL|Corridor
+HAND|Palm's place
+HANG|Dangle
+HARD|Difficult
+HARM|Damage
+HATE|Detest
+HEAD|Leader
+HEAL|Mend
+HEAR|Listen
+HEAT|Warmth
+HELP|Aid
+HERB|Basil or thyme
+HERD|Cattle group
+HERO|Champion
+HIDE|Conceal
+HIGH|Lofty
+HIKE|Trail walk
+HILL|Small mountain
+HINT|Clue
+HIRE|Employ
+HOLD|Grip
+HOLE|Opening
+HOME|Residence
+HOOD|Car's engine cover
+HOOK|Fishing gear
+HOPE|Wish
+HORN|Car's honker
+HOSE|Garden waterer
+HOST|Party giver
+HOUR|Sixty minutes
+HUGE|Enormous
+HUNT|Search
+IDEA|Notion
+IDLE|Inactive
+INCH|Ruler unit
+IRIS|Eye part
+IRON|Press clothes
+ISLE|Small island
+ITEM|Article
+JAZZ|Music genre
+JOKE|Gag
+JUMP|Leap
+JURY|Trial panel
+JUST|Fair
+KEEP|Retain
+KICK|Punt
+KIND|Nice
+KING|Monarch
+KITE|Breezy flier
+KNEE|Leg joint
+KNOT|Tied loop
+LACE|Shoe string
+LAKE|Body of water
+LAMP|Light source
+LAND|Ground
+LANE|Highway division
+LAST|Final
+LATE|Tardy
+LAWN|Grass yard
+LEAD|Guide
+LEAF|Tree part
+LEAN|Tilt
+LEFT|Not right
+LEND|Loan
+LESS|Fewer
+LIFE|Existence
+LIFT|Raise
+LIKE|Enjoy
+LIME|Citrus fruit
+LINE|Queue
+LINK|Connection
+LION|Jungle king
+LIST|To-do ___
+LIVE|Reside
+LOAD|Cargo
+LOAN|Borrowed money
+LOCK|Secure
+LONG|Lengthy
+LOOK|See
+LOOP|Circuit
+LORD|Nobleman
+LOSE|Misplace
+LOSS|Defeat
+LOUD|Noisy
+LOVE|Adore
+LUCK|Fortune
+MADE|Created
+MAIL|Letters
+MAIN|Chief
+MAKE|Create
+MALL|Shopping center
+MANY|Lots
+MARK|Spot
+MASK|Halloween wear
+MEAL|Dinner
+MEAN|Unkind
+MEAT|Beef or pork
+MEET|Encounter
+MELT|Thaw
+MENU|Restaurant list
+MILD|Gentle
+MILE|5,280 feet
+MILK|Dairy drink
+MIND|Brain
+MINE|Dig for coal
+MINT|Breath freshener
+MISS|Fail to hit
+MIST|Fine spray
+MOLE|Burrowing animal
+MOOD|Frame of mind
+MOON|Night light
+MORE|Extra
+MOST|The majority
+MOVE|Relocate
+MUCH|A lot
+MUST|Have to
+NAIL|Hammer's target
+NAME|Title
+NAVY|Dark blue
+NEAR|Close
+NEAT|Tidy
+NECK|Giraffe's long feature
+NEED|Require
+NEST|Bird's home
+NETS|Fishing gear
+NEWS|Paper contents
+NEXT|Following
+NICE|Pleasant
+NOON|Midday
+NOSE|Smeller
+NOTE|Memo
+OARS|Rowing blades
+OBEY|Follow orders
+ODES|Poems of praise
+ODOR|Smell
+OKAY|Fine
+ONCE|One time
+ONES|Dollar bills
+ONLY|Sole
+OPAL|October gem
+OPEN|Unlocked
+ORAL|Spoken
+ORES|Mined rocks
+OVAL|Egg shape
+OVEN|Baking appliance
+OVER|Finished
+PACE|Speed
+PACK|Bundle
+PAGE|Book leaf
+PAID|Settled up
+PAIN|Ache
+PAIR|Duo
+PALE|Pallid
+PALM|Hand part
+PARK|Green space
+PART|Piece
+PASS|Go by
+PAST|History
+PATH|Trail
+PEAK|Summit
+PEAR|Orchard fruit
+PEEL|Banana skin
+PENS|Writing tools
+PETS|Dogs and cats
+PICK|Choose
+PILE|Heap
+PILL|Tablet
+PINE|Evergreen
+PINK|Rosy color
+PIPE|Plumbing tube
+PLAN|Scheme
+PLAY|Theater work
+PLOT|Story line
+PLUG|Outlet insert
+PLUS|And
+POEM|Verse
+POET|Wordsworth, for one
+POLE|Ski ___
+POLL|Survey
+POND|Duck spot
+POOL|Swim spot
+POOR|Needy
+PORK|Ham meat
+PORT|Harbor
+POSE|Strike a ___
+POST|Mail
+POUR|Serve a drink
+PULL|Tug
+PURE|Clean
+PUSH|Shove
+RACE|Contest
+RAIN|Shower
+RANK|Grade
+RARE|Uncommon
+RATE|Speed
+RATS|Rodents
+READ|Peruse
+REAL|Genuine
+REAR|Back
+RENT|Lease
+REST|Relax
+RICE|Sushi grain
+RICH|Wealthy
+RIDE|Hop on
+RING|Wedding band
+RISE|Go up
+RISK|Gamble
+ROAD|Street
+ROAR|Lion's sound
+ROBE|Bathrobe
+ROCK|Stone
+RODE|Took the bus
+ROLE|Part
+ROLL|Dinner bread
+ROOF|House top
+ROOM|Space
+ROOT|Plant base
+ROPE|Cord
+ROSE|Red flower
+ROTE|Memorization method
+RUDE|Impolite
+RULE|Law
+RUSH|Hurry
+SAFE|Secure
+SAIL|Boat canvas
+SALE|Bargain event
+SALT|Shaker spice
+SAME|Identical
+SAND|Beach stuff
+SAVE|Rescue
+SEAL|Flippered mammal
+SEAR|Brown quickly
+SEAS|Oceans
+SEAT|Chair
+SEED|Plant starter
+SEEK|Look for
+SELL|Vend
+SEND|Mail
+SHIP|Vessel
+SHOE|Sneaker
+SHOP|Store
+SHOT|Attempt
+SHOW|Display
+SHUT|Closed
+SICK|Ill
+SIDE|Flank
+SIGN|Billboard
+SILK|Fine fabric
+SING|Croon
+SINK|Kitchen basin
+SIZE|Dimensions
+SKIN|Epidermis
+SLOW|Not fast
+SNOW|Winter flakes
+SOAP|Bath bar
+SOCK|Foot warmer
+SOFA|Couch
+SOFT|Not hard
+SOIL|Dirt
+SOLD|Gone, at auction
+SOLE|Only
+SONG|Tune
+SOON|Shortly
+SORT|Kind
+SOUL|Spirit
+SOUP|Chicken noodle, for one
+SPOT|Place
+STAR|Celebrity
+STAY|Remain
+STEM|Flower stalk
+STEP|Stair
+STOP|Halt
+SUCH|So
+SUIT|Business attire
+SURE|Certain
+SWIM|Do laps
+TAIL|Dog wagger
+TAKE|Grab
+TALE|Story
+TALK|Chat
+TALL|High
+TANK|Fish home
+TAPE|Duct ___
+TASK|Chore
+TEAL|Blue-green
+TEAM|Squad
+TEAR|Rip
+TEAS|Earl Grey and chai
+TELL|Inform
+TENS|Perfect scores
+TENT|Camping shelter
+TERM|Semester
+TEST|Exam
+TEXT|Message
+THAN|Compared with
+THAT|Not this
+THEM|Those people
+THEN|Next
+THIN|Slender
+TIDE|Ocean ebb and flow
+TIDY|Neat
+TIER|Level
+TILE|Floor square
+TIME|Clock reading
+TINY|Wee
+TIRE|Wheel cover
+TOAD|Warty hopper
+TOES|Foot digits
+TOLD|Said
+TONE|Pitch
+TOOL|Wrench, for one
+TOTE|Carry
+TOUR|Trip
+TOWN|Village
+TRAP|Snare
+TREE|Oak or elm
+TRIP|Journey
+TRUE|Correct
+TUNE|Melody
+TURN|Rotate
+TWIN|Look-alike sibling
+TYPE|Kind
+UNIT|Measurement
+UPON|On
+USED|Secondhand
+VASE|Flower holder
+VAST|Huge
+VERY|Extremely
+VIEW|Scene
+VOTE|Cast a ballot
+WAGE|Pay
+WAIT|Hold on
+WAKE|Stop sleeping
+WALK|Stroll
+WALL|Partition
+WARM|Cozy
+WASH|Clean
+WAVE|Ocean swell
+WEAK|Feeble
+WEAR|Have on
+WEEK|Seven days
+WELL|Water source
+WEST|Sunset direction
+WIDE|Broad
+WIFE|Spouse
+WILD|Untamed
+WILL|Testament
+WIND|Breeze
+WINE|Merlot, for one
+WING|Bird's limb
+WIRE|Cable
+WISE|Sage
+WISH|Desire
+WOLF|Pack animal
+WOOD|Lumber
+WOOL|Sheep's coat
+WORD|Crossword entry
+WORK|Job
+YARD|Lawn
+YEAR|Twelve months
+ZERO|Nothing
+ZONE|Area
+ABOUT|Concerning
+ABOVE|Overhead
+ACORN|Oak seed
+ACTOR|Stage performer
+ADORE|Love
+ADULT|Grown-up
+AFTER|Following
+AGAIN|Once more
+AGENT|Spy
+AGREE|Concur
+AHEAD|In front
+AISLE|Grocery lane
+ALARM|Wake-up call
+ALBUM|Record collection
+ALERT|Watchful
+ALIEN|Space visitor
+ALIVE|Living
+ALLEY|Narrow street
+ALOHA|Hawaiian greeting
+ALONE|Solo
+ALONG|Forward
+ALTER|Modify
+ANGEL|Heavenly being
+ANGER|Rage
+ANGLE|Corner measure
+ANKLE|Foot joint
+APART|Separated
+APPLE|Orchard fruit
+APRON|Chef's cover
+ARENA|Stadium
+ARGUE|Debate
+ARISE|Get up
+ARROW|Bow's partner
+ARSON|Fire crime
+ASIDE|Stage whisper
+ASSET|Advantage
+ASTER|Daisy-like flower
+ATONE|Make amends
+AWAKE|Not sleeping
+AWARD|Prize
+AWARE|Informed
+BACON|Breakfast strip
+BADGE|Sheriff's star
+BAKER|Bread maker
+BASIC|Fundamental
+BASIN|Sink
+BEACH|Shore
+BEARD|Chin hair
+BEAST|Monster
+BEGIN|Start
+BEING|Existence
+BENCH|Park seat
+BERRY|Blueberry, for one
+BIRTH|Delivery
+BLACK|Midnight color
+BLADE|Knife edge
+BLAME|Fault
+BLANK|Empty
+BLAST|Explosion
+BLEND|Mix
+BLIND|Window shade
+BLOCK|City section
+BLOOM|Flower
+BOARD|Plank
+BOAST|Brag
+BONUS|Extra pay
+BOOST|Lift
+BRAIN|Thinker
+BRAKE|Stop pedal
+BRAND|Label
+BRAVE|Courageous
+BREAD|Loaf
+BREAK|Pause
+BRICK|Building block
+BRIDE|Newlywed
+BRIEF|Short
+BRING|Carry
+BROAD|Wide
+BROOK|Stream
+BROWN|Chocolate color
+BRUSH|Hair tool
+BUILD|Construct
+BUNCH|Cluster
+BURST|Pop
+CABIN|Log home
+CABLE|TV wire
+CAMEL|Desert animal
+CANDY|Sweets
+CANOE|Paddled boat
+CARGO|Freight
+CAROL|Christmas song
+CARRY|Tote
+CATCH|Snag
+CAUSE|Reason
+CEDAR|Fragrant tree
+CHAIN|Linked metal
+CHAIR|Seat
+CHALK|Blackboard writer
+CHARM|Appeal
+CHART|Graph
+CHASE|Pursue
+CHEAP|Inexpensive
+CHECK|Restaurant bill
+CHEEK|Face part
+CHEER|Rah
+CHESS|Game with kings and queens
+CHEST|Treasure box
+CHIEF|Leader
+CHILD|Kid
+CHILL|Cold
+CHOIR|Church singers
+CIVIL|Polite
+CLAIM|Assert
+CLASS|Lesson
+CLEAN|Spotless
+CLEAR|Transparent
+CLERK|Office worker
+CLIMB|Ascend
+CLOCK|Timepiece
+CLOSE|Shut
+CLOTH|Fabric
+CLOUD|Sky puff
+CLOWN|Circus performer
+COACH|Team leader
+COAST|Shore
+COCOA|Hot drink
+CORAL|Reef material
+COUCH|Sofa
+COUNT|Tally
+COURT|Tennis area
+COVER|Lid
+CRAFT|Handiwork
+CRANE|Construction lifter
+CRASH|Collision
+CREAM|Coffee lightener
+CREEK|Stream
+CRISP|Crunchy
+CROWD|Throng
+CROWN|King's headwear
+CRUMB|Bread bit
+CRUSH|Squash
+CURVE|Bend
+CYCLE|Bike
+DAILY|Every day
+DAIRY|Milk products
+DAISY|White flower
+DANCE|Waltz
+DEALT|Handed out cards
+DEBUT|First appearance
+DECAY|Rot
+DELAY|Postpone
+DELTA|River mouth
+DENSE|Thick
+DEPTH|Deepness
+DIARY|Journal
+DINER|Roadside eatery
+DIRTY|Unclean
+DITCH|Trench
+DIZZY|Lightheaded
+DONOR|Giver
+DOUGH|Pizza base
+DOZEN|Twelve
+DRAFT|First version
+DRAIN|Sink hole
+DRAMA|Play
+DREAM|Sleep vision
+DRESS|Gown
+DRIFT|Wander
+DRILL|Practice
+DRINK|Beverage
+DRIVE|Steer
+EAGER|Keen
+EAGLE|National bird
+EARLY|Ahead of time
+EARTH|Our planet
+EASEL|Painter's stand
+EATEN|Consumed
+EIGHT|Number after seven
+ELBOW|Arm joint
+ELDER|Senior
+ELECT|Vote in
+ELITE|Top tier
+EMPTY|Vacant
+ENJOY|Relish
+ENTER|Go in
+EQUAL|Same
+ERODE|Wear away
+ERROR|Mistake
+EVENT|Occasion
+EVERY|Each
+EXACT|Precise
+EXTRA|More
+FAINT|Weak
+FAITH|Belief
+FALSE|Untrue
+FANCY|Elaborate
+FEAST|Banquet
+FENCE|Yard barrier
+FERRY|Boat across a river
+FEVER|High temperature
+FIELD|Pasture
+FIFTY|Half a hundred
+FINAL|Last
+FIRST|Number one
+FLAME|Fire
+FLASH|Camera light
+FLEET|Group of ships
+FLOAT|Parade vehicle
+FLOOD|Deluge
+FLOOR|Ground level
+FLOUR|Baking staple
+FLUTE|Woodwind
+FOCUS|Concentrate
+FORCE|Power
+FORGE|Blacksmith shop
+FRAME|Picture border
+FRESH|New
+FRONT|Facade
+FROST|Icy coating
+FRUIT|Apple or pear
+FUNNY|Hilarious
+GHOST|Spirit
+GIANT|Huge
+GLASS|Window pane
+GLOBE|World map
+GLOVE|Baseball mitt
+GRACE|Elegance
+GRADE|Report card mark
+GRAIN|Wheat or oat
+GRAND|Impressive
+GRAPE|Vineyard fruit
+GRASS|Lawn
+GRAVY|Mashed potato topper
+GREAT|Excellent
+GREEN|Grass color
+GRILL|Barbecue
+GROUP|Band
+GUARD|Protect
+GUESS|Estimate
+GUEST|Visitor
+GUIDE|Lead
+HABIT|Routine
+HAPPY|Joyful
+HARSH|Severe
+HEART|Love symbol
+HEAVY|Weighty
+HEDGE|Shrub fence
+HELLO|Greeting
+HONEY|Bee product
+HONOR|Respect
+HORSE|Stable animal
+HOTEL|Inn
+HOUSE|Home
+HUMAN|Person
+HUMOR|Comedy
+IDEAL|Perfect
+IDEAS|Notions
+IMAGE|Picture
+INDEX|List at the back of a book
+INNER|Inside
+INTER|Bury
+IRATE|Angry
+ISSUE|Edition
+IVORY|Piano key material
+JELLY|Jam
+JEWEL|Gem
+JOINT|Knee or elbow
+JUDGE|Court official
+JUICE|Orange drink
+KNIFE|Cutter
+KNOCK|Rap on a door
+LABEL|Tag
+LADLE|Soup spoon
+LARGE|Big
+LASER|Light beam
+LATER|Afterward
+LAUGH|Chuckle
+LAYER|Stratum
+LEARN|Study
+LEASE|Rental contract
+LEAST|Minimum
+LEAVE|Depart
+LEMON|Sour fruit
+LEVEL|Even
+LIGHT|Lamp
+LIMIT|Maximum
+LINEN|Sheet fabric
+LINER|Ocean ship
+LOCAL|Nearby
+LODGE|Cabin
+LOSER|Defeated one
+LOYAL|Faithful
+LUCKY|Fortunate
+LUNCH|Midday meal
+MAGIC|Wizardry
+MAJOR|Main
+MAPLE|Syrup tree
+MARCH|Spring month
+MATCH|Game
+MAYOR|City leader
+MEDAL|Olympic prize
+MELON|Cantaloupe
+MERCY|Compassion
+METAL|Iron or steel
+MINOR|Small
+MODEL|Example
+MONEY|Cash
+MONTH|Calendar page
+MOTOR|Engine
+MOUSE|Computer clicker
+MOUTH|Lips' place
+MOVIE|Film
+MUSIC|Tunes
+NERVE|Courage
+NESTS|Bird homes
+NEVER|Not ever
+NIGHT|Evening
+NOBLE|Honorable
+NOISE|Racket
+NORTH|Up on a map
+NOTES|Memos
+NOVEL|Book
+NURSE|Hospital worker
+OASIS|Desert spring
+OCEAN|Sea
+ODDER|Stranger
+OFFER|Bid
+OFTEN|Frequently
+OLDER|More senior
+OLIVE|Martini garnish
+ONION|Bulb veggie
+ONSET|Start
+OPERA|Musical drama
+ORDER|Command
+OTHER|Different
+OTTER|River swimmer
+OUTER|External
+OWNER|Proprietor
+PAINT|Color
+PANEL|Committee
+PAPER|Newspaper
+PARTY|Celebration
+PASTA|Spaghetti
+PATCH|Repair piece
+PEACE|Calm
+PEACH|Georgia fruit
+PEARL|Oyster gem
+PEDAL|Bike part
+PENNY|One cent
+PHONE|Call device
+PHOTO|Picture
+PIANO|Keyboard instrument
+PIECE|Part
+PILOT|Plane flyer
+PITCH|Throw
+PIZZA|Pie with toppings
+PLACE|Location
+PLAIN|Simple
+PLANE|Jet
+PLANT|Grow
+PLATE|Dish
+POINT|Tip
+POLAR|Arctic
+POUND|Sixteen ounces
+POWER|Strength
+PRESS|Media
+PRICE|Cost
+PRIDE|Self-respect
+PRIME|Best
+PRINT|Publish
+PRIZE|Award
+PROOF|Evidence
+PROUD|Pleased
+QUEEN|Monarch
+QUICK|Fast
+QUIET|Silent
+QUILT|Bed cover
+QUOTE|Cite
+RADAR|Tracking system
+RADIO|Broadcast device
+RAISE|Lift
+RANCH|Cattle farm
+RANGE|Stove
+RAPID|Fast
+RATES|Prices
+RATIO|Proportion
+RAVEN|Black bird
+REACH|Extend
+READY|Prepared
+RELIC|Artifact
+RESET|Restart
+RESIN|Sap
+RIDER|Horseman
+RIDGE|Mountain crest
+RIGHT|Correct
+RINSE|Wash off
+RISEN|Got up
+RIVER|Stream
+ROAST|Sunday dinner
+ROBIN|Spring bird
+ROCKY|Stony
+ROSES|Red flowers
+ROTOR|Helicopter blade
+ROUND|Circular
+ROUTE|Path
+ROYAL|Regal
+RULER|Measuring stick
+RURAL|Country
+SAINT|Holy person
+SALAD|Greens
+SALON|Beauty parlor
+SATIN|Smooth fabric
+SAUCE|Gravy
+SCALE|Weighing device
+SCARF|Neck warmer
+SCENE|View
+SCOPE|Range
+SCORE|Points
+SEEDS|Garden starters
+SEVEN|Days in a week
+SHADE|Shadow
+SHAKE|Milkshake
+SHAPE|Form
+SHARE|Divide
+SHARK|Ocean predator
+SHARP|Keen
+SHEEP|Wool source
+SHELF|Bookcase part
+SHELL|Seashell
+SHIFT|Work period
+SHINE|Gleam
+SHIRT|Top
+SHOCK|Surprise
+SHORE|Beach
+SHORT|Brief
+SHOUT|Yell
+SIGHT|Vision
+SIREN|Alarm sound
+SKATE|Rink glider
+SKILL|Ability
+SLEEP|Snooze
+SLEET|Icy rain
+SLICE|Pizza piece
+SLIDE|Playground chute
+SMALL|Tiny
+SMART|Clever
+SMILE|Grin
+SMOKE|Chimney output
+SNACK|Treat
+SNAKE|Serpent
+SNARE|Trap
+SNORE|Sleep noise
+SNORT|Pig noise
+SOLAR|Sun-powered
+SOLID|Firm
+SOUND|Noise
+SOUTH|Down on a map
+SPACE|Outer ___
+SPARE|Extra
+SPARK|Flash
+SPEAK|Talk
+SPEED|Velocity
+SPEND|Pay out
+SPICE|Seasoning
+SPINE|Backbone
+SPOON|Soup utensil
+SPORT|Game
+SPRAY|Mist
+STACK|Pile
+STAFF|Employees
+STAGE|Theater platform
+STAIN|Spot
+STAIR|Step
+STAMP|Postage
+STAND|Rise
+STARE|Gaze
+START|Begin
+STATE|Texas, for one
+STEAK|Grilled meat
+STEAM|Vapor
+STEEL|Strong metal
+STEEP|Sharp incline
+STEER|Guide
+STICK|Twig
+STONE|Rock
+STOOL|Bar seat
+STORE|Shop
+STORM|Tempest
+STORY|Tale
+STOVE|Range
+STRAW|Drinking tube
+STUDY|Learn
+SUGAR|Sweetener
+SUNNY|Bright
+SUPER|Great
+SWEET|Sugary
+SWING|Playground ride
+TABLE|Dining furniture
+TAROT|Fortune-telling cards
+TASTE|Flavor
+TEACH|Instruct
+TEARS|Weeping drops
+TEETH|Smile makers
+TENET|Principle
+TENOR|Singer above baritone
+TENSE|Nervous
+TENTS|Camping shelters
+TERSE|Brief
+THEME|Subject
+THICK|Dense
+THING|Object
+THINK|Ponder
+THREE|Trio number
+THROW|Toss
+TIGER|Striped cat
+TIRED|Sleepy
+TITLE|Name
+TOAST|Breakfast bread
+TODAY|This day
+TOKEN|Arcade coin
+TONES|Sounds
+TOOTH|Molar
+TOPIC|Subject
+TORCH|Flashlight
+TORSO|Trunk
+TOTAL|Sum
+TOUCH|Feel
+TOWEL|Bath cloth
+TOWER|Tall building
+TRACK|Path
+TRADE|Swap
+TRAIL|Hiking path
+TRAIN|Rail vehicle
+TRAIT|Characteristic
+TREAT|Snack
+TREES|Forest
+TREND|Fad
+TRIAL|Court case
+TRIED|Attempted
+TRUCK|Pickup
+TRUST|Faith
+TRUTH|Fact
+TULIP|Spring flower
+TUTOR|Teacher
+TWIST|Turn
+UNCLE|Parent's brother
+UNDER|Beneath
+UNION|Alliance
+UNTIL|Up to
+UPPER|Higher
+URBAN|City
+USUAL|Normal
+UTTER|Say
+VALUE|Worth
+VIDEO|Film clip
+VISIT|Drop by
+VOICE|Speech
+WAGON|Covered ___
+WASTE|Trash
+WATCH|Wristwatch
+WATER|H2O
+WHALE|Ocean giant
+WHEAT|Bread grain
+WHEEL|Tire
+WHITE|Snow color
+WHOLE|Entire
+WOMAN|Lady
+WORLD|Globe
+WORRY|Fret
+WORTH|Value
+WRITE|Pen
+YOUTH|Young people
+ZEBRA|Striped animal
