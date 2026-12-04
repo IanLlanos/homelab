@@ -142,5 +142,5 @@
   }
 
   Array.prototype.forEach.call(document.querySelectorAll(".pz-cross"), crossword);
-  Array.prototype.forEach.call(document.querySelectorAll(".pz-trivia"), trivia);
+  Array.prototype.forEach.call(document.querySelectorAll(".tv-item"), trivia);
 })();

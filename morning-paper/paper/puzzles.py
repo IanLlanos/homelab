@@ -164,16 +164,17 @@ def _number(pattern, assignment, words):
 OTDB = "https://opentdb.com/api.php"
 
 
-def _fallback_trivia(rng):
+def _fallback_trivia(rng, count, skip=()):
     bank = json.loads((DATA / "trivia_fallback.json").read_text(encoding="utf-8"))
-    q = dict(rng.choice(bank))
-    q["source"] = "The Morning Ledger"
-    return q
+    rng.shuffle(bank)
+    picked = [dict(q, source="The Morning Ledger") for q in bank if q["question"] not in skip]
+    return picked[:count]
 
 
 # Every Open Trivia DB category (9 General Knowledge ... 32 Cartoons & Animations).
 CATEGORIES = list(range(9, 33))
 DIFFICULTIES = ["medium", "hard"]
+PAUSE = 5.5  # seconds between requests; the site allows one every 5
 
 
 def _tidy_category(name):
@@ -184,42 +185,53 @@ def _tidy_category(name):
     return name.replace("General Knowledge", "General")
 
 
-def trivia(seed, cfg, tries=3, pause=5.5):
-    """One multiple-choice question from Open Trivia Database (CC BY-SA 4.0).
-    Each day draws a random category and a medium or hard difficulty, seeded by
-    the date. Small categories can run out of a difficulty, so it tries a few
-    others (the site allows one request every 5 seconds) before the built-in bank."""
+def trivia(seed, cfg, count=2):
+    """`count` multiple-choice questions from Open Trivia Database (CC BY-SA 4.0).
+    Each one draws its own random category (no repeats) and a medium or hard
+    difficulty, seeded by the date. Small categories can run out of a difficulty,
+    so it tries a couple of extra categories (the site allows one request every
+    5 seconds) and fills any gap from the built-in bank."""
     rng = random.Random(seed)
     cats = rng.sample(CATEGORIES, len(CATEGORIES))
-    last = "no answer"
-    for i in range(tries):
+    out, last = [], "no answer"
+    for attempt in range(count + 2):
+        if len(out) == count:
+            break
         level = rng.choice(DIFFICULTIES)
-        if i:
-            time.sleep(pause)
+        if attempt:
+            time.sleep(PAUSE)
         try:
-            resp = requests.get(OTDB, params={"amount": 1, "type": "multiple", "category": cats[i],
+            resp = requests.get(OTDB, params={"amount": 1, "type": "multiple", "category": cats[attempt],
                                               "difficulty": level},
                                 headers={"User-Agent": cfg["user_agent"]}, timeout=15)
             resp.raise_for_status()
             data = resp.json()
             if data.get("response_code") != 0 or not data.get("results"):
-                last = "category %s/%s: code %s" % (cats[i], level, data.get("response_code"))
+                last = "category %s/%s: code %s" % (cats[attempt], level, data.get("response_code"))
                 continue
             item = data["results"][0]
             answer = html.unescape(item["correct_answer"])
             choices = [html.unescape(x) for x in item["incorrect_answers"]] + [answer]
             rng.shuffle(choices)
-            return {"question": html.unescape(item["question"]), "choices": choices, "answer": answer,
-                    "category": _tidy_category(item.get("category")),
-                    "difficulty": (item.get("difficulty") or level).title(),
-                    "source": "Open Trivia Database"}
+            out.append({"question": html.unescape(item["question"]), "choices": choices, "answer": answer,
+                        "category": _tidy_category(item.get("category")),
+                        "difficulty": (item.get("difficulty") or level).title(),
+                        "source": "Open Trivia Database"})
         except Exception as exc:
             last = str(exc)
             status = getattr(getattr(exc, "response", None), "status_code", None)
             if status != 429:  # only a rate limit is worth another try
                 break
-    log.warning("Trivia service unavailable (%s); using the built-in bank", last)
-    return _fallback_trivia(rng)
+    if len(out) < count:
+        log.warning("Trivia service short (%s); using the built-in bank", last)
+        out += _fallback_trivia(rng, count - len(out), {q["question"] for q in out})
+    return out
+
+
+def questions(pz):
+    """The trivia list, also for issues saved when there was a single question."""
+    tv = (pz or {}).get("trivia") or []
+    return [tv] if isinstance(tv, dict) else list(tv)
 
 
 def make(day, cfg):

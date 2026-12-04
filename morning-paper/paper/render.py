@@ -6,9 +6,10 @@ from ebooklib import epub
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
+from . import puzzles
 from .settings import PACKAGE_DIR, data_dir
 
-STATIC_VERSION = "7"
+STATIC_VERSION = "8"
 
 
 def _dt(value, tz):
@@ -148,7 +149,7 @@ def make_env(cfg):
 
     env.filters.update(clock=clock, when=when, hm12=hm12, longdate=longdate, weekday=weekday, roman=roman,
                        hourly_chart=hourly_chart, hourly_summary=hourly_summary)
-    env.globals.update(cfg=cfg, static_version=STATIC_VERSION)
+    env.globals.update(cfg=cfg, static_version=STATIC_VERSION, trivia_questions=puzzles.questions)
     return env
 
 
@@ -278,16 +279,19 @@ def _epub_puzzles(issue):
             parts.extend(f"<p>{k['num']}. {html.escape(k['clue'])} ({k['len']})</p>" for k in cw[d])
         answers.append("Crossword: " + "; ".join(
             f"{k['num']}{d[0].upper()} {k['answer']}" for d in ("across", "down") for k in cw[d]))
-    tv = pz.get("trivia")
-    if tv:
+    tvs = puzzles.questions(pz)
+    if tvs:
         parts.append("<h1>Trivia of the Day</h1>")
+    for n, tv in enumerate(tvs, 1):
+        label = " · ".join(x for x in (tv.get("category"), tv.get("difficulty")) if x)
+        parts.append(f"<h2>Question {n}</h2>" + (f"<p class='meta'>{html.escape(label)}</p>" if label else ""))
         parts.append(f"<p>{html.escape(tv['question'])}</p>")
         parts.extend(f"<p>{'ABCD'[i]}. {html.escape(c)}</p>" for i, c in enumerate(tv["choices"]))
-        answers.append("Trivia: " + html.escape(tv["answer"]))
+        answers.append(f"Trivia {n}: " + html.escape(tv["answer"]))
     if not parts:
         return ""
     parts.append("<h2>Answers</h2>")
     parts.extend(f"<p class='meta'>{a}</p>" for a in answers)
-    if yd.get("trivia"):
-        parts.append(f"<p class='meta'>Yesterday's trivia: {html.escape(yd['trivia']['answer'])}</p>")
+    for n, tv in enumerate(puzzles.questions(yd), 1):
+        parts.append(f"<p class='meta'>Yesterday's trivia {n}: {html.escape(tv['answer'])}</p>")
     return "".join(parts)

@@ -31,6 +31,7 @@ class Base(unittest.TestCase):
         # Google News link decoding needs the network; skip it in tests.
         self._dec = mock.patch.object(news, "_resolve_gnews", lambda urls: {})
         self._dec.start()
+        puzzles.PAUSE = 0
 
     def tearDown(self):
         for m, g in zip(MODULES, self._orig):
@@ -277,14 +278,22 @@ class TestPuzzles(Base):
             self.assertTrue(all(c["letter"] for row in grid for c in row if not c["block"]))
 
     def test_trivia_from_service_and_fallback(self):
-        tv = puzzles.trivia("x", self.cfg)
-        self.assertEqual(tv["source"], "Open Trivia Database")
-        self.assertEqual(tv["question"], 'Which planet is known as the "Red Planet"?')
-        self.assertIn("Mars", tv["choices"])
+        with mock.patch.object(puzzles.time, "sleep"):
+            tvs = puzzles.trivia("x", self.cfg)
+        self.assertEqual(len(tvs), 2)
+        self.assertEqual({tv["source"] for tv in tvs}, {"Open Trivia Database"})
+        self.assertIn('Which planet is known as the "Red Planet"?', [tv["question"] for tv in tvs + puzzles.trivia("y", self.cfg) + puzzles.trivia("z", self.cfg)])
+        self.assertTrue(all(tv["answer"] in tv["choices"] for tv in tvs))
+        self.assertNotIn("&quot;", json.dumps(tvs))
         fakes.install(MODULES, fakes.make_get(fail=("opentdb",)))
-        tv = puzzles.trivia("x", self.cfg)
-        self.assertEqual(tv["source"], "The Morning Ledger")
-        self.assertIn(tv["answer"], tv["choices"])
+        with mock.patch.object(puzzles.time, "sleep"):
+            tvs = puzzles.trivia("x", self.cfg)
+        self.assertEqual(len(tvs), 2)
+        self.assertEqual({tv["source"] for tv in tvs}, {"The Morning Ledger"})
+        self.assertNotEqual(tvs[0]["question"], tvs[1]["question"])
+        for tv in tvs:
+            self.assertIn(tv["answer"], tv["choices"])
+        self.assertEqual(puzzles.questions({"trivia": tvs[0]}), [tvs[0]])  # older one-question issues
 
     def test_trivia_rotates_category_and_skips_easy(self):
         calls = []
@@ -295,24 +304,27 @@ class TestPuzzles(Base):
                 return fakes.Resp(json.dumps({"response_code": 1, "results": []}), ctype="application/json")
             return fakes.Resp(json.dumps({"response_code": 0, "results": [{
                 "category": "Entertainment: Film", "difficulty": params["difficulty"],
-                "question": "Q?", "correct_answer": "A", "incorrect_answers": ["B", "C", "D"]}]}),
+                "question": "Q%d?" % len(calls), "correct_answer": "A", "incorrect_answers": ["B", "C", "D"]}]}),
                 ctype="application/json")
 
         with mock.patch.object(puzzles.requests, "get", get), mock.patch.object(puzzles.time, "sleep") as nap:
-            tv = puzzles.trivia("ledger-2026-12-05", self.cfg)
-        self.assertEqual(len(calls), 2)
-        self.assertEqual(nap.call_count, 1)  # waits out the site's 5-second limit
-        self.assertNotEqual(calls[0]["category"], calls[1]["category"])
-        self.assertEqual(tv["category"], "Film")
-        self.assertIn(tv["difficulty"], ("Medium", "Hard"))
-        days = [puzzles.random.Random("ledger-2026-12-%02d" % d).sample(puzzles.CATEGORIES, 24)[0] for d in range(1, 29)]
-        self.assertGreater(len(set(days)), 10)  # categories vary from day to day
+            tvs = puzzles.trivia("ledger-2026-12-05", self.cfg)
+        self.assertEqual(len(calls), 3)  # one empty category, then two questions
+        self.assertEqual(nap.call_count, 2)  # waits out the site's 5-second limit between requests
+        self.assertEqual(len({c["category"] for c in calls}), 3)
+        self.assertEqual([tv["question"] for tv in tvs], ["Q2?", "Q3?"])
+        self.assertEqual(tvs[0]["category"], "Film")
+        firsts = set()
         for d in range(1, 29):
+            calls.clear()
+            calls.append({})  # skip the empty first answer
             with mock.patch.object(puzzles.requests, "get", get), mock.patch.object(puzzles.time, "sleep"):
-                calls.clear()
-                calls.append({})  # skip the empty first answer
-                puzzles.trivia("ledger-2026-12-%02d" % d, self.cfg)
-            self.assertIn(calls[-1]["difficulty"], ("medium", "hard"))
+                tvs = puzzles.trivia("ledger-2026-12-%02d" % d, self.cfg)
+            self.assertNotEqual(calls[1]["category"], calls[2]["category"])
+            self.assertTrue(all(c["difficulty"] in ("medium", "hard") for c in calls[1:]))
+            self.assertTrue(all(tv["difficulty"] in ("Medium", "Hard") for tv in tvs))
+            firsts.add(calls[1]["category"])
+        self.assertGreater(len(firsts), 10)  # categories vary from day to day
 
     def test_fallback_bank_is_sound(self):
         bank = json.loads((puzzles.DATA / "trivia_fallback.json").read_text())

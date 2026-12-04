@@ -356,7 +356,10 @@ html.eink.dark { --paper: #000; --ink: #fff; --muted: #ddd; --rule: #fff; --hair
 .cw-solved { --cell: 26px; border-width: 1px; }
 .cw-solved .cw-num { font-size: 7px; top: 1px; left: 1px; }
 .cw-letter { display: block; text-align: center; font: 700 14px/26px "Body", Georgia, serif; }
-.pz-yd-trivia { margin: 0; font-size: 15px; }
+.pz-yd-trivia { font-size: 15px; }
+.pz-yd-trivia p { margin: 0 0 10px; }
+.tv-item + .tv-item { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.tv-item .pz-sub { margin-bottom: 6px; font-style: normal; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 @media (max-width: 1000px) {
   .pz-cols { grid-template-columns: minmax(0, 1fr); }
   .pz-cols > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--hair); padding-top: 18px; }

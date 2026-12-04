@@ -48,6 +48,17 @@ PARAS = [
 ]
 
 
+TRIVIA = [
+    {"category": "General Knowledge", "question": "Which planet is known as the &quot;Red Planet&quot;?",
+     "correct_answer": "Mars", "incorrect_answers": ["Venus", "Jupiter", "Mercury"]},
+    {"category": "History", "question": "In which year did the Berlin Wall fall?",
+     "correct_answer": "1989", "incorrect_answers": ["1987", "1991", "1985"]},
+    {"category": "Science: Computers", "question": "What does &quot;HTTP&quot; stand for?",
+     "correct_answer": "Hypertext Transfer Protocol", "incorrect_answers": [
+         "High Transfer Text Protocol", "Hyperlink Text Transport Program", "Host Transfer Type Protocol"]},
+]
+
+
 class Resp:
     def __init__(self, body, status=200, ctype="application/xml"):
         self.content = body.encode() if isinstance(body, str) else body
@@ -92,11 +103,10 @@ def make_get(image_base="http://127.0.0.1:8799/img", fail=()):
             return Resp(rss(f["section"], f["name"].replace(" ", ""), len(f["name"]) % 3, image_base))
         host = urlparse(url).netloc
         if host == "opentdb.com":
-            return Resp(json.dumps({"response_code": 0, "results": [{
-                "category": "General Knowledge", "type": "multiple",
-                "difficulty": (params or {}).get("difficulty", "medium"),
-                "question": "Which planet is known as the &quot;Red Planet&quot;?",
-                "correct_answer": "Mars", "incorrect_answers": ["Venus", "Jupiter", "Mercury"]}]}),
+            cat = int((params or {}).get("category", 9))
+            q = TRIVIA[cat % len(TRIVIA)]
+            return Resp(json.dumps({"response_code": 0, "results": [dict(
+                q, type="multiple", difficulty=(params or {}).get("difficulty", "medium"))]}),
                 ctype="application/json")
         if host == "api.open-meteo.com":
             days = ["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23"]
