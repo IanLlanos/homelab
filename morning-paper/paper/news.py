@@ -30,10 +30,12 @@ BROWSER_HEADERS = {
 PAYWALLED = {"The New York Times", "The Washington Post", "The Wall Street Journal",
              "The Dallas Morning News", "Bloomberg", "Bloomberg.com", "Financial Times"}
 SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live|event|events|calendar|tickets|hub|topic|topics|tag|tags"
-                          r"|gallery|galleries|photo-gallery|photos)/|sponsored|[/?&]page[/=]\d+", re.I)
+                          r"|gallery|galleries|photo-gallery|photos|projects)/|sponsored|[/?&]page[/=]\d+", re.I)
 # Live blogs and game trackers have no article text to reprint.
 LIVE_TITLE_RE = re.compile(r"\blive (?:game )?(?:updates|blog|coverage|scores?)\b|play-by-play|how to watch"
-                           r"|photos of the (?:day|week)|^in photos\b|photo gallery", re.I)
+                           r"|photos of the (?:day|week)|^in photos\b|photo gallery"
+                           r"|\b(?:election|primary|midterm|runoff|caucus)e?s? results?\s*$|\blive results\b"
+                           r"|\bresults (?:map|tracker)\b|\brace calls\b", re.I)
 # Site-wide default share images (an outlet's logo) aren't story photos.
 LOGO_IMG_RE = re.compile(r"logo|placeholder|fallback|default[-_]?(?:image|share|og|thumb)|site[-_]?image", re.I)
 # Not real stories: listing pages ("Page 4") and posts left in a CMS as tests.
@@ -45,6 +47,7 @@ BOILER_RE = re.compile(
     r"help us raise|audio by carbonatix|wherever we.re needed|support (?:our|independent|local) (?:local )?journalism"
     r"|donate (?:today|now)|become a (?:member|subscriber)|sign up for (?:our|the) .{0,40}newsletter"
     r"|subscribe to (?:our|the) .{0,40}newsletter|this (?:article|story) (?:first|originally) appeared"
+    r"|^\s*donate\s*$|not owned by billionaires|steady voice america turns to"
     r"|^image content:|^view image online|this image is available to view online|^(?:photo|image) credit:", re.I)
 URL_RE = re.compile(r"\(?https?://\S+\)?")
 MIN_TEXT = 400  # characters; anything shorter is a teaser or a failed extraction
