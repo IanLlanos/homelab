@@ -180,6 +180,15 @@ class TestPieces(Base):
         self.assertTrue(news.SKIP_LINK_RE.search("https://apnews.com/hub/india"))
         self.assertFalse(news.SKIP_LINK_RE.search("https://apnews.com/article/india-election-results-2026"))
         self.assertFalse(news.LIVE_TITLE_RE.search("Musicians who live in Deep Ellum"))
+        for hub in ("2026 Maryland Midterm Election Results", "Texas Primary Election Results 2026: Live results",
+                    "Live results: Dallas mayoral runoff", "Georgia Senate race calls and results map"):
+            self.assertTrue(news.LIVE_TITLE_RE.search(hub), hub)
+        for real in ("Election results show Democrats gaining in suburbs", "What the Maryland results mean for 2028"):
+            self.assertFalse(news.LIVE_TITLE_RE.search(real), real)
+        self.assertTrue(news.SKIP_LINK_RE.search("https://apnews.com/projects/election-results-2026/maryland/"))
+        pitch = ["For 178 years, AP has been the steady voice America turns to on election night. We're not owned "
+                 "by billionaires.", "DONATE", "The governor won a second term on Tuesday."]
+        self.assertEqual(news.drop_boilerplate(pitch), pitch[2:])
         real = "The Dallas City Council voted on Wednesday to expand the program to every district in the city."
         self.assertEqual(news.lede(["Search Query", "for Search", "Search Home", real]), real)
         self.assertTrue(news.LOGO_IMG_RE.search("https://www.dallasobserver.com/images/logo-share.png"))
