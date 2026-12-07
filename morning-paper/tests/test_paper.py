@@ -16,7 +16,7 @@ os.environ["PAPER_DATA"] = str(TMP / "data")
 os.environ["PAPER_CONFIG"] = str(TMP / "config.json")
 (TMP / "config.json").write_text(json.dumps({"token": "secret-token", "port": 18790}))
 
-from paper import build, location, mailer, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
+from paper import auth, build, location, mailer, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
 from tests import fakes  # noqa: E402
 
 MODULES = (news, weather, location, puzzles)
@@ -424,7 +424,7 @@ class TestEmail(Base):
         self.assertEqual(sent, [("login", "me@example.com", "abcdefghijklmnop"), ("send", "me@example.com")])
 
 
-class TestServer(Base):
+class ServerBase(Base):
     @classmethod
     def setUpClass(cls):
         cfg = settings.load()
@@ -445,6 +445,8 @@ class TestServer(Base):
         except urllib.error.HTTPError as e:
             return e.code, e.read()
 
+
+class TestServer(ServerBase):
     def test_routes(self):
         self.assertEqual(self.req("/")[0], 200)  # waiting page
         self.assertEqual(self.req("/health")[0], 503)
@@ -516,3 +518,73 @@ class TestServer(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSignIn(ServerBase):
+    def raw(self, method, path, body=None, headers=None):
+        import http.client
+        host, port = self.httpd.server_address
+        c = http.client.HTTPConnection(host, port, timeout=10)
+        c.request(method, path, body=body, headers=headers or {})
+        r = c.getresponse()
+        out = (r.status, r.getheader("Location"), r.headers.get_all("Set-Cookie") or [], r.read())
+        c.close()
+        return out
+
+    def test_remote_needs_sign_in_and_device_is_remembered(self):
+        build.build(server.Handler.cfg)
+        remote = {"X-Paper-Remote": "1", "X-Forwarded-For": "203.0.113.9"}
+        # The LAN port is open as before.
+        self.assertEqual(self.raw("GET", "/")[0], 200)
+        # From outside, before a password exists: refused.
+        self.assertEqual(self.raw("GET", "/", headers=remote)[0], 503)
+        auth.set_password("correct horse")
+        status, where, _, _ = self.raw("GET", "/archive?x=1", headers=remote)
+        self.assertEqual((status, where), (303, "/login?next=/archive%3Fx%3D1"))
+        self.assertEqual(self.raw("GET", "/static/paper.css", headers=remote)[0], 200)
+        self.assertIn(b"Password", self.raw("GET", "/login", headers=remote)[3])
+        form = {**remote, "Content-Type": "application/x-www-form-urlencoded"}
+        with mock.patch.object(server.time, "sleep"):
+            status, _, cookies, body = self.raw("POST", "/login", "password=wrong&next=/archive", form)
+        self.assertEqual(status, 401)
+        self.assertFalse(cookies)
+        status, where, cookies, _ = self.raw("POST", "/login", "password=correct+horse&next=//evil.example/", form)
+        self.assertEqual((status, where), (303, "/"))  # no off-site redirects
+        status, where, cookies, _ = self.raw("POST", "/login", "password=correct+horse&next=/archive", form)
+        self.assertEqual((status, where), (303, "/archive"))
+        cookie = cookies[0]
+        for part in ("HttpOnly", "Secure", "SameSite=Lax", "Max-Age=34560000"):
+            self.assertIn(part, cookie)
+        session = cookie.split(";")[0]
+        self.assertEqual(self.raw("GET", "/", headers={**remote, "Cookie": session})[0], 200)
+        # An old cookie is renewed on the next visit, so it never runs out.
+        old = auth.new_session(now=__import__("time").time() - 30 * 86400)
+        _, _, renewed, _ = self.raw("GET", "/", headers={**remote, "Cookie": f"{auth.COOKIE}={old}"})
+        self.assertTrue(renewed and renewed[0].startswith(auth.COOKIE + "="))
+        # A forged or stale-secret cookie isn't accepted; a new password signs everyone out.
+        self.assertEqual(self.raw("GET", "/", headers={**remote, "Cookie": f"{auth.COOKIE}=123.abc"})[0], 303)
+        auth.set_password("another secret")
+        self.assertEqual(self.raw("GET", "/", headers={**remote, "Cookie": session})[0], 303)
+        # The location endpoint keeps using its token, not the cookie.
+        self.assertEqual(self.raw("POST", "/api/location", '{"lat": 32.7, "lon": -96.8}',
+                                  {**remote, "X-Paper-Token": "secret-token",
+                                   "Content-Type": "application/json"})[0], 200)
+
+    def test_wrong_passwords_are_throttled(self):
+        auth.set_password("correct horse")
+        auth._fails.clear()
+        form = {"X-Paper-Remote": "1", "X-Forwarded-For": "198.51.100.7",
+                "Content-Type": "application/x-www-form-urlencoded"}
+        with mock.patch.object(server.time, "sleep"):
+            for _ in range(auth.FAIL_LIMIT):
+                self.assertEqual(self.raw("POST", "/login", "password=nope", form)[0], 401)
+            self.assertEqual(self.raw("POST", "/login", "password=correct+horse", form)[0], 429)
+        auth._fails.clear()
+
+    def test_password_rules(self):
+        with self.assertRaises(ValueError):
+            auth.set_password("short")
+        auth.set_password("long enough")
+        self.assertTrue(auth.check_password("long enough"))
+        self.assertFalse(auth.check_password("long enougH"))
+        self.assertNotIn("long enough", (settings.DATA_DIR / "auth.json").read_text())

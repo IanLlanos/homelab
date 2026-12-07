@@ -1,11 +1,11 @@
-"""python -m paper [serve | build [--force] [--date YYYY-MM-DD] | email [--date] [--to ADDR] [--save FILE] | location LAT LON | health]"""
+"""python -m paper [serve | build [--force] [--date YYYY-MM-DD] | email [--date] [--to ADDR] [--save FILE] | password | location LAT LON | health]"""
 import argparse
 import json
 import logging
 import sys
 from datetime import date, datetime
 
-from . import build, location, mailer, scheduler, server, settings
+from . import auth, build, location, mailer, scheduler, server, settings
 
 
 def main(argv=None):
@@ -23,6 +23,8 @@ def main(argv=None):
     m.add_argument("--date", help="issue date, default today")
     m.add_argument("--to", action="append", help="send only to this address (repeatable)")
     m.add_argument("--save", help="write the email's HTML to this file instead of sending")
+    sub.add_parser("password", help="set the sign-in password for outside access (reads it from stdin; "
+                                    "signs out every remembered device)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -46,6 +48,21 @@ def main(argv=None):
             print(json.dumps({"status": "saved", "file": args.save, "subject": msg["Subject"], "bytes": len(html)}))
         else:
             print(json.dumps(mailer.send(cfg, day, args.to), indent=2))
+    elif cmd == "password":
+        if sys.stdin.isatty():
+            import getpass
+            pw = getpass.getpass("New password: ")
+            if getpass.getpass("Again: ") != pw:
+                print("They didn't match. Nothing changed.")
+                return 1
+        else:
+            pw = sys.stdin.readline().rstrip("\r\n")
+        try:
+            auth.set_password(pw)
+        except ValueError as exc:
+            print(f"{exc} Nothing changed.")
+            return 1
+        print("Password set. Every device will need to sign in once.")
     elif cmd == "location":
         place = location.save(args.lat, args.lon, cfg)
         print(json.dumps(place, indent=2))

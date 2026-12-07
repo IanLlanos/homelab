@@ -109,6 +109,24 @@ Gmail setup: turn on 2-Step Verification, then make an app password at Google Ac
 
 Test it without waiting for 6 AM: `docker exec morning-paper python -m paper email`. `--save /tmp/email.html` writes the email to a file instead of sending it.
 
+## Sign-in from outside (port 8443)
+
+guest-caddy serves the paper at `https://twistflix.ddns.net:8443` and adds the header `X-Paper-Remote: 1` to every request (overwriting anything the visitor sends). Requests with that header must be signed in; the LAN port 8790 stays open.
+
+- Set or change the password: `docker exec -it morning-paper python -m paper password` (or pipe it in on stdin). It's stored as a salted PBKDF2 hash in the data volume (`auth.json`). Changing it signs every device out.
+- Signing in sets a cookie for 400 days that renews itself on visits, so each browser signs in once. On an iPhone or iPad, the Home Screen app and Safari keep separate cookies, so sign in once in each.
+- 10 wrong passwords from one address in 15 minutes and it stops answering for a while. `/logout` signs that device out.
+- `/api/location` and `/api/build` keep using the token.
+
+Caddy block:
+```caddy
+twistflix.ddns.net:8443 {
+    reverse_proxy host.docker.internal:8790 {
+        header_up X-Paper-Remote 1
+    }
+}
+```
+
 ## Settings (config.json)
 
 | Key | Default | What it does |

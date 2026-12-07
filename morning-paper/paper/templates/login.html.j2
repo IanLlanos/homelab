@@ -1,0 +1,18 @@
+{% extends "base.html.j2" %}
+{% block title %}Sign in · {{ cfg.paper_name }}{% endblock %}
+{% block body %}
+<div class="page login-page">
+  <h1 class="name login-name">{{ cfg.paper_name }}</h1>
+  <div class="motto"><span class="fleuron">❧</span> “{{ cfg.motto }}” <span class="fleuron flip">❧</span></div>
+  <form class="login-box" method="post" action="/login">
+    <h2 class="pz-head">Subscribers, please sign in</h2>
+    <p class="pz-sub">This device will be remembered, so you only do this once.</p>
+    {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+    <input type="text" name="username" value="{{ cfg.paper_name }}" autocomplete="username" hidden>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" name="password" autocomplete="current-password" required autofocus>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Sign in</button>
+  </form>
+</div>
+{% endblock %}
