@@ -107,6 +107,8 @@ Gmail setup: turn on 2-Step Verification, then make an app password at Google Ac
 }
 ```
 
+`to` can list several addresses. Each one is sent the paper privately (like Bcc): the To line shows only the sending address.
+
 Test it without waiting for 6 AM: `docker exec morning-paper python -m paper email`. `--save /tmp/email.html` writes the email to a file instead of sending it.
 
 ## Sign-in from outside (port 8443)
