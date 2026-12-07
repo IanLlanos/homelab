@@ -106,7 +106,7 @@ img { max-width: 100%; display: block; }
 .story { break-inside: avoid; -webkit-column-break-inside: avoid; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--hair); }
 .story h4 { font: 700 20px/1.18 "Headline", Georgia, serif; margin: 0 0 6px; }
 .story p:last-child { margin-bottom: 0; }
-.section-tech .story h4, .section-investigations .story h4 { font-style: italic; }
+.section-tech .story h4, .section-investigations .story h4, .section-books .story h4 { font-style: italic; }
 
 /* ---------- Weather ---------- */
 .wx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
