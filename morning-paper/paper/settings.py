@@ -39,6 +39,12 @@ DEFAULTS = {
     "extra_feeds": [],
     # Built-in feed names to leave out, e.g. ["Hacker News"].
     "disabled_feeds": [],
+    # Where links in the email edition point.
+    "public_url": "https://twistflix.ddns.net:8443",
+    # The email edition, sent after the morning build. For Gmail, "password"
+    # is a 16-character app password (Google Account > Security > App passwords).
+    "email": {"enabled": False, "smtp_host": "smtp.gmail.com", "smtp_port": 587,
+              "username": "", "password": "", "from": "", "to": []},
 }
 
 

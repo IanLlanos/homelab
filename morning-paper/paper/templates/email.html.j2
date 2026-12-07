@@ -1,0 +1,127 @@
+{#- The email edition. Email apps ignore most CSS, so styles are inline and the
+    layout is tables. Headlines link to the full paper on the web. -#}
+{%- set ink = "#1c1a16" -%}{%- set muted = "#5d574b" -%}{%- set hair = "#b9b09c" -%}{%- set paper = "#f4efe3" -%}{%- set accent = "#7a1f14" -%}
+{%- set serif = "Georgia, 'Times New Roman', Times, serif" -%}
+{%- set base = url.rstrip('/') ~ "/issue/" ~ issue.date ~ "/" -%}
+{%- macro head(text) -%}
+<tr><td style="padding:22px 0 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:4px double {{ ink }};border-bottom:1px solid {{ ink }};"><tr><td align="center" style="padding:6px 0 4px;font:bold 13px/1.2 {{ serif }};letter-spacing:4px;text-transform:uppercase;color:{{ ink }};">&#10022; {{ text }} &#10022;</td></tr></table></td></tr>
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{ cfg.paper_name }} · {{ issue.date|longdate }}</title>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+</head>
+<body style="margin:0;padding:0;background:{{ paper }};color:{{ ink }};">
+<div style="display:none;max-height:0;overflow:hidden;">{{ preheader }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{{ paper }};">
+<tr><td align="center" style="padding:16px 12px 28px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;font:16px/1.5 {{ serif }};color:{{ ink }};">
+
+<tr><td style="border-bottom:1px solid {{ ink }};padding-bottom:4px;font:11px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};">
+  Vol. {{ issue.volume|roman }} · No. {{ issue.number }} · {{ issue.place_label }} · {{ issue.date|longdate }}
+</td></tr>
+<tr><td align="center" style="padding:14px 0 2px;"><a href="{{ base }}" style="color:{{ ink }};text-decoration:none;font:44px/1.1 'UnifrakturMaguntia', 'Old English Text MT', {{ serif }};">{{ cfg.paper_name }}</a></td></tr>
+<tr><td align="center" style="padding:0 0 10px;border-bottom:4px double {{ ink }};font:italic 14px/1.4 {{ serif }};color:{{ muted }};">&#8220;{{ cfg.motto }}&#8221;</td></tr>
+
+{# Weather #}
+<tr><td style="padding:12px 0 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  {% for box in issue.weather %}
+    <td valign="top" width="{{ (100 / issue.weather|length)|int }}%" style="padding:0 {{ '8px 0 0' if loop.first and not loop.last else '0 0 8px' if loop.last and not loop.first else '0' }};">
+      <div style="font:11px/1.3 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};">Weather · {{ box.name }}</div>
+      {% if box.ok and box.high is defined %}
+        <div style="font:bold 26px/1.2 {{ serif }};">{{ box.high }}°<span style="font-size:16px;color:{{ muted }};"> / {{ box.low }}°</span></div>
+        <div style="font-size:14px;">{{ box.today }}{% if box.rain %}, {{ box.rain }}% rain{% endif %}</div>
+        {% for a in box.alerts or [] %}<div style="font:bold 12px/1.4 {{ serif }};color:{{ accent }};text-transform:uppercase;">{{ a.event }}</div>{% endfor %}
+        {% if box.forecast %}<div style="font-size:13px;color:{{ muted }};padding-top:3px;">{{ box.forecast|truncate(160) }}</div>{% endif %}
+      {% else %}
+        <div style="font-size:14px;color:{{ muted }};">Forecast unavailable this morning.</div>
+      {% endif %}
+    </td>
+  {% endfor %}
+  </tr></table>
+</td></tr>
+
+{# Lead #}
+{% if lead %}
+<tr><td style="padding:18px 0 0;border-top:1px solid {{ hair }};margin-top:12px;">
+  <a href="{{ base }}story-{{ lead.id }}.html" style="color:{{ ink }};text-decoration:none;font:bold 28px/1.15 {{ serif }};">{{ lead.title }}</a>
+  <div style="font:12px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};padding:6px 0 8px;">{{ lead.source }}{% if lead.published %} · {{ lead.published|when }}{% endif %}</div>
+  {% if lead.image %}<a href="{{ base }}story-{{ lead.id }}.html"><img src="{{ lead.image }}" alt="" width="640" style="display:block;width:100%;max-width:640px;height:auto;border:1px solid {{ ink }};margin:0 0 10px;"></a>{% endif %}
+  {% for p in (lead.paragraphs or ([lead.summary] if lead.summary else []))[:2] %}<p style="margin:0 0 10px;">{{ p }}</p>{% endfor %}
+  <a href="{{ base }}story-{{ lead.id }}.html" style="color:{{ accent }};font-style:italic;">Continued in the paper &#9758;</a>
+</td></tr>
+{% endif %}
+
+{# Sections #}
+{% for sec in sections if sec.stories %}
+{{ head(sec.title) }}
+{% for s in sec.stories %}
+<tr><td style="padding:8px 0 10px;border-bottom:1px solid {{ hair }};">
+  <a href="{{ base }}story-{{ s.id }}.html" style="color:{{ ink }};text-decoration:none;font:bold {{ '20px' if loop.index <= full else '16px' }}/1.25 {{ serif }};">{{ s.title }}</a>
+  <div style="font:11px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};padding-top:3px;">{{ s.source }}{% if s.published %} · {{ s.published|when }}{% endif %}</div>
+  {% if loop.index <= full and s.summary %}<p style="margin:5px 0 0;font-size:15px;">{{ s.summary }}</p>{% endif %}
+</td></tr>
+{% endfor %}
+{% endfor %}
+
+{# Puzzles #}
+{% set pz = issue.puzzles or {} %}
+{% set tvs = trivia_questions(pz) %}
+{% if pz.crossword or tvs %}
+{{ head("Puzzles &amp; Pastimes"|safe) }}
+{% if pz.crossword %}{% set cw = pz.crossword %}
+<tr><td style="padding:6px 0 0;">
+  <div style="font:bold 22px/1.2 {{ serif }};">The Daily Mini</div>
+  <div style="font:italic 13px/1.4 {{ serif }};color:{{ muted }};padding:2px 0 10px;">Print it, or <a href="{{ base }}#puzzles" style="color:{{ accent }};">play it in the paper</a> to check your answers.</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:2px solid {{ ink }};margin:0 0 12px;">
+  {% for row in cw.cells %}<tr>{% for cell in row %}<td width="40" height="40" valign="top" style="width:40px;height:40px;padding:0;border:1px solid {{ ink }};background:{{ ink if cell.block else '#fbf8f1' }};font:10px/1 {{ serif }};color:{{ muted }};">{% if not cell.block and cell.num %}<div style="padding:2px 0 0 3px;">{{ cell.num }}</div>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    {% for d in ("across", "down") %}
+    <td valign="top" width="50%" style="padding-right:10px;font-size:15px;">
+      <div style="font:bold 12px/1.4 {{ serif }};letter-spacing:2px;text-transform:uppercase;border-bottom:1px solid {{ ink }};margin-bottom:4px;">{{ d|title }}</div>
+      {% for k in cw[d] %}<div style="padding:2px 0;"><b>{{ k.num }}</b>&nbsp; {{ k.clue }}</div>{% endfor %}
+    </td>
+    {% endfor %}
+  </tr></table>
+</td></tr>
+{% endif %}
+{% if tvs %}
+<tr><td style="padding:16px 0 0;">
+  <div style="font:bold 22px/1.2 {{ serif }};">Trivia of the Day</div>
+  {% for tv in tvs %}
+  <div style="font:11px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};padding-top:10px;">{{ (["Question " ~ loop.index] + [tv.category, tv.difficulty])|select|join(" · ") }}</div>
+  <div style="font:bold 17px/1.35 {{ serif }};padding:2px 0 4px;">{{ tv.question }}</div>
+  {% for ch in tv.choices %}<div style="padding:1px 0 1px 12px;font-size:15px;"><b>{{ "ABCD"[loop.index0] }}.</b> {{ ch }}</div>{% endfor %}
+  {% endfor %}
+  <div style="font:italic 13px/1.4 {{ serif }};color:{{ muted }};padding-top:10px;">Answers in tomorrow's edition, or <a href="{{ base }}#puzzles" style="color:{{ accent }};">tap an answer in the paper</a>.</div>
+</td></tr>
+{% endif %}
+{% set yd = issue.yesterday_puzzles or {} %}
+{% set ytvs = trivia_questions(yd) %}
+{% if yd.crossword or ytvs %}
+<tr><td style="padding:16px 0 0;">
+  <div style="font:bold 12px/1.4 {{ serif }};letter-spacing:2px;text-transform:uppercase;border-top:1px solid {{ ink }};padding-top:8px;">Yesterday's Answers</div>
+  {% if yd.crossword %}<div style="font-size:14px;padding-top:4px;"><b>Crossword:</b> {% for d in ("across", "down") %}{% for k in yd.crossword[d] %}{{ k.num }}{{ d[0]|upper }} {{ k.answer }}{{ "; " if not (loop.last and d == "down") }}{% endfor %}{% endfor %}</div>{% endif %}
+  {% for tv in ytvs %}<div style="font-size:14px;padding-top:4px;"><i>{{ tv.question }}</i> <b>{{ tv.answer }}</b></div>{% endfor %}
+</td></tr>
+{% endif %}
+{% endif %}
+
+<tr><td align="center" style="padding:26px 0 0;font:12px/1.6 {{ serif }};color:{{ muted }};">
+  &#10086;<br>
+  <a href="{{ base }}" style="color:{{ muted }};">Read the full paper</a> · <a href="{{ base }}paper.epub" style="color:{{ muted }};">Download EPUB</a><br>
+  Printed at {{ issue.built|clock }} by the Homelab Press, {{ cfg.home.name }}, {{ cfg.home.state }}.
+</td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>
