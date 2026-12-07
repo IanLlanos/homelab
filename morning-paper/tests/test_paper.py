@@ -385,6 +385,7 @@ class TestEmail(Base):
         for part in ("National Politics", "The Daily Mini", "Trivia of the Day", "Yesterday's Answers"):
             self.assertIn(part, html)
         self.assertNotIn("<script", html)
+        self.assertIn("Read it online", html)
         self.assertNotIn("data-a=", html)  # today's crossword answers stay out of the email
         self.assertLess(len(html.encode()), 100_000)  # Gmail clips messages over ~102 KB
         self.assertIn("NATIONAL POLITICS", text)

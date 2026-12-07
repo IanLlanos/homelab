@@ -23,9 +23,12 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;font:16px/1.5 {{ serif }};color:{{ ink }};">
 
 <tr><td style="border-bottom:1px solid {{ ink }};padding-bottom:4px;font:11px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};">
-  Vol. {{ issue.volume|roman }} · No. {{ issue.number }} · {{ issue.place_label }} · {{ issue.date|longdate }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td style="font:11px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};">Vol. {{ issue.volume|roman }} · No. {{ issue.number }} · {{ issue.date|longdate }}</td>
+    <td align="right" style="font:bold 11px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;white-space:nowrap;"><a href="{{ base }}" style="color:{{ accent }};text-decoration:none;">Read it online &#9758;</a></td>
+  </tr></table>
 </td></tr>
-<tr><td align="center" style="padding:14px 0 2px;"><a href="{{ base }}" style="color:{{ ink }};text-decoration:none;font:44px/1.1 'UnifrakturMaguntia', 'Old English Text MT', {{ serif }};">{{ cfg.paper_name }}</a></td></tr>
+<tr><td align="center" style="padding:14px 0 2px;"><a href="{{ base }}" title="Open today's paper" style="color:{{ ink }};text-decoration:none;font:44px/1.1 'UnifrakturMaguntia', 'Old English Text MT', {{ serif }};">{{ cfg.paper_name }}</a></td></tr>
 <tr><td align="center" style="padding:0 0 10px;border-bottom:4px double {{ ink }};font:italic 14px/1.4 {{ serif }};color:{{ muted }};">&#8220;{{ cfg.motto }}&#8221;</td></tr>
 
 {# Weather #}
