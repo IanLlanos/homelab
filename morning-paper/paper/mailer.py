@@ -54,7 +54,8 @@ def compose(issue, cfg, to=None):
     nice_day = date.fromisoformat(issue["date"]).strftime("%A, %B %-d")
     msg["Subject"] = f"{cfg['paper_name']} · {nice_day}" + (f": {lead['title']}" if lead else "")
     msg["From"] = f"{cfg['paper_name']} <{em['from']}>"
-    msg["To"] = ", ".join(to or em["to"])
+    # Recipients go in the envelope only (like Bcc), so nobody sees the others.
+    msg["To"] = f"{cfg['paper_name']} <{em['from']}>" if em["from"] else "undisclosed-recipients:;"
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain="morning-paper.local")
     msg.set_content(plain_text(issue, lead, sections, cfg))
@@ -98,7 +99,7 @@ def send(cfg, day, to=None):
     try:
         # Google shows app passwords in groups of four; the spaces aren't part of it.
         server.login(em["username"], str(em["password"]).replace(" ", ""))
-        server.send_message(msg)
+        server.send_message(msg, from_addr=em["from"], to_addrs=list(recipients))
     finally:
         try:
             server.quit()

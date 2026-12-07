@@ -408,20 +408,23 @@ class TestEmail(Base):
             def login(self, user, password):
                 sent.append(("login", user, password))
 
-            def send_message(self, msg):
-                sent.append(("send", msg["To"]))
+            def send_message(self, msg, from_addr=None, to_addrs=None):
+                sent.append(("send", msg["To"], tuple(to_addrs), msg["Bcc"]))
 
             def quit(self):
                 pass
 
         self.assertIsNone(mailer.send_daily(self.cfg, today))  # not enabled
         cfg = {**self.cfg, "email": {**self.cfg["email"], "enabled": True, "username": "me@example.com",
-                                     "password": "abcd efgh ijkl mnop", "to": "me@example.com"}}
+                                     "password": "abcd efgh ijkl mnop", "to": ["a@example.com", "b@example.com"]}}
         with mock.patch.object(mailer.smtplib, "SMTP", FakeSMTP):
             self.assertEqual(mailer.send_daily(cfg, today)["status"], "sent")
             self.assertIsNone(mailer.send_daily(cfg, today))  # once a day
             scheduler._email(cfg, today, {})
-        self.assertEqual(sent, [("login", "me@example.com", "abcdefghijklmnop"), ("send", "me@example.com")])
+        # Every address gets it, but the To line only shows the paper's own address.
+        self.assertEqual(sent, [("login", "me@example.com", "abcdefghijklmnop"),
+                                ("send", f"{self.cfg['paper_name']} <me@example.com>",
+                                 ("a@example.com", "b@example.com"), None)])
 
 
 class ServerBase(Base):
