@@ -31,11 +31,22 @@ SAMPLE = {
         "How a little-known rule kept thousands of families from getting housing aid",
         "Inside the private prisons that billed states for empty beds",
     ],
+    "books": [
+        "A debut novel about three sisters and a failing orchard wins early praise",
+        "The poet who spent a decade translating one book of letters",
+        "Ten new story collections to read this winter",
+        "A novelist returns to the Texas oil town that shaped her first book",
+        "Libraries report record demand for audiobooks as budgets tighten",
+        "Inside the small press that keeps out-of-print classics alive",
+        "Why short novels are having a moment",
+        "A memoir of grief, gardening and a mother's recipe box",
+    ],
     "local": [
         "Dallas council approves plan to expand DART service to the airport",
         "Trinity River park project breaks ground after years of delays",
         "North Texas schools add counselors with new state grant",
         "Deep Ellum music venue reopens after renovation",
+        "Bishop Arts bakery opens a second shop in Oak Cliff",
     ],
 }
 
