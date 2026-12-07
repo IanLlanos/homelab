@@ -253,6 +253,10 @@ class TestBuild(Base):
         counts = {s["key"]: len(s["stories"]) for s in issue["sections"]}
         self.assertEqual(counts["politics"], 6)  # fewer unique samples than the limit
         self.assertGreater(counts["local"], 0)
+        self.assertGreater(counts["books"], 0)
+        self.assertIn("Literature", html)
+        from paper.sources import local_feeds
+        self.assertIn("CultureMap Dallas", [f["name"] for f in local_feeds({}, True)])
         self.assertEqual(build.build(self.cfg)["status"], "exists")
 
     def test_build_survives_feed_outages(self):

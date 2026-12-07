@@ -18,6 +18,7 @@ SECTIONS = [
     ("local", "Local"),
     ("tech", "Technology"),
     ("investigations", "Long Reads"),
+    ("books", "Literature"),
 ]
 
 
@@ -54,6 +55,14 @@ FEEDS = [
     # Investigations / long reads
     {"section": "investigations", "name": "ProPublica", "kind": "rss", "url": "https://www.propublica.org/feeds/propublica/main"},
     {"section": "investigations", "name": "The Marshall Project", "kind": "rss", "url": "https://www.themarshallproject.org/rss/recent.rss"},
+    # Literature: reviews, author interviews, essays and publishing news
+    {"section": "books", "name": "NPR", "kind": "rss", "url": "https://feeds.npr.org/1032/rss.xml"},
+    {"section": "books", "name": "The Guardian", "kind": "guardian", "query": {"section": "books"},
+     "fallback": gnews("site:theguardian.com/books when:2d")},
+    {"section": "books", "name": "Literary Hub", "kind": "rss", "url": "https://lithub.com/feed/"},
+    {"section": "books", "name": "Electric Literature", "kind": "rss", "url": "https://electricliterature.com/feed/"},
+    {"section": "books", "name": "AP", "kind": "gnews",
+     "url": gnews("site:apnews.com (book OR novel OR author OR memoir OR poet) when:2d")},
 ]
 
 # Used when you're within home_radius_km of Dallas.
@@ -61,6 +70,7 @@ DALLAS_LOCAL = [
     {"section": "local", "name": "KERA News", "kind": "gnews", "url": gnews("site:keranews.org when:2d")},
     {"section": "local", "name": "The Texas Tribune", "kind": "gnews", "url": gnews("site:texastribune.org when:2d")},
     {"section": "local", "name": "Dallas Observer", "kind": "gnews", "url": gnews("site:dallasobserver.com when:2d")},
+    {"section": "local", "name": "CultureMap Dallas", "kind": "gnews", "url": gnews("site:dallas.culturemap.com when:2d")},
     {"section": "local", "name": "Google News", "kind": "gnews", "url": gnews('"Dallas" when:1d')},
 ]
 
