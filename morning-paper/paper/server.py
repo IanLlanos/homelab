@@ -6,10 +6,12 @@ import logging
 import mimetypes
 import re
 import threading
+import time
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
-from . import build, location, render, scheduler
+from . import auth, build, location, render, scheduler
 from .settings import PACKAGE_DIR, data_dir
 
 log = logging.getLogger("paper.server")
@@ -18,6 +20,8 @@ ISSUE_RE = re.compile(r"^/issue/(\d{4}-\d{2}-\d{2})/(index\.html|story-\d{1,3}\.
 STATIC_RE = re.compile(r"^/static/([a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)?)$")
 MAX_BODY = 4096
 TOKEN_RE = re.compile(r"([?&])token=[^&\s]*")
+# Reachable without signing in, from anywhere.
+OPEN_PATHS = ("/login", "/logout", "/health", "/favicon.ico")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -39,6 +43,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
+        for cookie in getattr(self, "_cookies", []):
+            self.send_header("Set-Cookie", cookie)
+        if self._remote():
+            self.send_header("Vary", "Cookie")
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -56,6 +64,72 @@ class Handler(BaseHTTPRequestHandler):
         if path.suffix == ".epub":
             extra["Content-Disposition"] = f'attachment; filename="{path.parent.name}-paper.epub"'
         self._send(200, path.read_bytes(), ctype, cache, extra)
+
+    # ---- sign-in for requests from outside (see auth.py) ----
+    def _remote(self):
+        return self.headers.get("X-Paper-Remote", "") == "1"
+
+    def _client(self):
+        if self._remote():
+            fwd = self.headers.get("X-Forwarded-For", "")
+            if fwd:
+                return fwd.split(",")[0].strip()
+        return self.client_address[0]
+
+    def _session(self):
+        try:
+            jar = SimpleCookie(self.headers.get("Cookie", ""))
+        except CookieError:
+            return None
+        morsel = jar.get(auth.COOKIE)
+        return morsel.value if morsel else None
+
+    def _redirect(self, where):
+        self._send(303, "", "text/plain", extra={"Location": where})
+
+    def _signed_in(self, url):
+        """True when the request may go on. Otherwise it has been answered
+        (sent to the sign-in page)."""
+        self._cookies = []
+        if not self._remote() or url.path in OPEN_PATHS or url.path.startswith("/static/"):
+            return True
+        if not auth.configured():
+            self._send(503, "Sign-in isn't set up yet. Run: python -m paper password", "text/plain")
+            return False
+        age = auth.session_age(self._session())
+        if age is None:
+            target = url.path + (("?" + url.query) if url.query else "")
+            self._redirect("/login?next=" + quote(target, safe="/"))
+            return False
+        if age > auth.REFRESH_AFTER:
+            self._cookies.append(auth.cookie_header(auth.new_session()))
+        return True
+
+    @staticmethod
+    def _safe_next(value):
+        value = value or "/"
+        if not value.startswith("/") or value.startswith("//") or value.startswith("/\\") or "\r" in value or "\n" in value:
+            return "/"
+        return value
+
+    def _login_page(self, code, nxt, error=None):
+        env = render.make_env(self.cfg)
+        self._send(code, env.get_template("login.html.j2").render(next=nxt, error=error))
+
+    def _login(self, payload):
+        nxt = self._safe_next(payload.get("next"))
+        addr = self._client()
+        if auth.throttled(addr):
+            log.warning("Sign-in throttled for %s", addr)
+            return self._login_page(429, nxt, "Too many wrong passwords. Try again in 15 minutes.")
+        if auth.check_password(str(payload.get("password", ""))):
+            self._cookies.append(auth.cookie_header(auth.new_session(), secure=self._remote()))
+            log.info("Signed in a device from %s", addr)
+            return self._redirect(nxt)
+        auth.note_failure(addr)
+        log.warning("Wrong sign-in password from %s", addr)
+        time.sleep(1)
+        return self._login_page(401, nxt, "That isn't the password.")
 
     def _authorized(self, query):
         token = self.cfg.get("token") or ""
@@ -105,6 +179,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         path = url.path
+        if not self._signed_in(url):
+            return
+        if path == "/login":
+            if self._remote() and auth.session_age(self._session()) is not None:
+                return self._redirect(self._safe_next(parse_qs(url.query).get("next", ["/"])[0]))
+            return self._login_page(200, self._safe_next(parse_qs(url.query).get("next", ["/"])[0]))
+        if path == "/logout":
+            self._cookies.append(auth.cookie_header("", secure=self._remote()))
+            return self._redirect("/login")
         issues = build.issues_dir()
         if path in ("/", "/index.html"):
             dates = build.issue_dates()
@@ -155,6 +238,9 @@ class Handler(BaseHTTPRequestHandler):
             payload, body_error = self._body(), None
         except (ValueError, UnicodeDecodeError) as exc:
             payload, body_error = {}, exc
+        self._cookies = []
+        if url.path == "/login":
+            return self._login(payload if isinstance(payload, dict) else {})
         if url.path not in ("/api/location", "/api/build"):
             return self._send(404, "Not found", "text/plain")
         if not self._authorized(query):

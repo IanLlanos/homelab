@@ -1,11 +1,11 @@
-"""python -m paper [serve | build [--force] [--date YYYY-MM-DD] | location LAT LON | health]"""
+"""python -m paper [serve | build [--force] [--date YYYY-MM-DD] | password | location LAT LON | health]"""
 import argparse
 import json
 import logging
 import sys
 from datetime import date
 
-from . import build, location, scheduler, server, settings
+from . import auth, build, location, scheduler, server, settings
 
 
 def main(argv=None):
@@ -19,6 +19,8 @@ def main(argv=None):
     loc.add_argument("lat", type=float)
     loc.add_argument("lon", type=float)
     sub.add_parser("health", help="exit 0 when the expected issue exists")
+    sub.add_parser("password", help="set the sign-in password for outside access (reads it from stdin; "
+                                    "signs out every remembered device)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -32,6 +34,21 @@ def main(argv=None):
         day = date.fromisoformat(args.date) if args.date else None
         result = build.build(cfg, day, force=args.force)
         print(json.dumps(result, indent=2))
+    elif cmd == "password":
+        if sys.stdin.isatty():
+            import getpass
+            pw = getpass.getpass("New password: ")
+            if getpass.getpass("Again: ") != pw:
+                print("They didn't match. Nothing changed.")
+                return 1
+        else:
+            pw = sys.stdin.readline().rstrip("\r\n")
+        try:
+            auth.set_password(pw)
+        except ValueError as exc:
+            print(f"{exc} Nothing changed.")
+            return 1
+        print("Password set. Every device will need to sign in once.")
     elif cmd == "location":
         place = location.save(args.lat, args.lon, cfg)
         print(json.dumps(place, indent=2))

@@ -382,3 +382,14 @@ html.eink.dark .cw-cell { background: #000; }
 html.eink.dark .cw-block { background: #777; }
 html.eink.dark .cw-cell.cw-on, html.eink.dark .cw-clues li.cw-on { background: #333; }
 html.eink.dark .cw-cell.cw-cur { background: #555; }
+
+/* ---------- Sign-in ---------- */
+.login-page { max-width: 520px; margin: 0 auto; padding-top: 8vh; text-align: center; }
+.login-name { font-size: clamp(40px, 9vw, 64px); margin-bottom: 4px; }
+.login-box { margin-top: 26px; padding: 22px 24px 26px; border-top: 4px double var(--rule); border-bottom: 1px solid var(--rule); text-align: left; }
+.login-box label { display: block; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; margin: 14px 0 6px; }
+.login-box input[type=password] { width: 100%; box-sizing: border-box; font: 18px/1.3 "Body", Georgia, serif; padding: 10px 12px;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 0; }
+.login-box button { margin-top: 16px; font: 700 13px/1 "Body", Georgia, serif; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--ink); background: transparent; border: 1px solid var(--rule); padding: 12px 18px; cursor: pointer; border-radius: 0; }
+.login-error { color: var(--accent); font-style: italic; margin: 10px 0 0; }
