@@ -31,7 +31,7 @@ DEFAULTS = {
     "user_agent": "Mozilla/5.0 (compatible; morning-paper/1.0; personal homelab newspaper)",
     # Grayscale photos for the old-newspaper look. Set false for color.
     "grayscale_photos": True,
-    "stories": {"politics": 14, "national": 14, "local": 12, "tech": 14, "investigations": 7},
+    "stories": {"politics": 14, "national": 14, "local": 12, "tech": 14, "investigations": 7, "books": 8},
     # Fetch the full article text for each story (story pages + EPUB).
     "full_text": True,
     "fetch_workers": 6,
@@ -39,6 +39,12 @@ DEFAULTS = {
     "extra_feeds": [],
     # Built-in feed names to leave out, e.g. ["Hacker News"].
     "disabled_feeds": [],
+    # Where links in the email edition point.
+    "public_url": "https://twistflix.ddns.net:8443",
+    # The email edition, sent after the morning build. For Gmail, "password"
+    # is a 16-character app password (Google Account > Security > App passwords).
+    "email": {"enabled": False, "smtp_host": "smtp.gmail.com", "smtp_port": 587,
+              "username": "", "password": "", "from": "", "to": []},
 }
 
 

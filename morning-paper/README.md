@@ -13,7 +13,7 @@ One Python container (`python:3.12-slim`, about 100 MB of RAM, capped at 256 MB)
 
 - **Schedule:** builds at `build_time` (06:00). If the container was down then (the Monday 3 to 5 AM update and reboot), it builds as soon as it's back and retries every 15 minutes until today's issue exists. The very first start builds right away.
 - **Alerts:** a failed build posts to the Discord webhook in `config.json`, once at the first failure and once more an hour later. A build where 4 or more sources failed posts a warning.
-- **Sources** (`paper/sources.py`): NPR, PBS News, AP, ProPublica, Politico, The 19th, The Guardian, Axios, Reuters, The Marshall Project, Ars Technica, The Verge, Wired, 404 Media, Hacker News. Local: KERA, The Texas Tribune and Dallas Observer at home; Google News for your city when you're away. AP, Reuters and the local outlets have no usable RSS, so they come through Google News and are resolved back to the original article.
+- **Sources** (`paper/sources.py`): NPR, PBS News, AP, ProPublica, Politico, The 19th, The Guardian, Axios, Reuters, The Marshall Project, Ars Technica, The Verge, Wired, 404 Media, Hacker News. Literature: NPR Books, The Guardian Books, Literary Hub, Electric Literature and AP. Local: KERA, The Texas Tribune, Dallas Observer and CultureMap Dallas at home; Google News for your city when you're away. AP, Reuters and the local outlets have no usable RSS, so they come through Google News and are resolved back to the original article.
 - **Storage:** the `morning-paper_paper-data` named volume holds 30 days of issues (a few MB a day) and your last location. Photos are not downloaded; the iPad loads them from the news sites.
 - **Puzzles & Pastimes** (`paper/puzzles.py`): a 5x5 mini crossword built each day from `paper/puzzle_data/crossword_words.txt` (original clues, same puzzle on a rebuild) and two trivia questions from the [Open Trivia Database](https://opentdb.com/) (CC BY-SA 4.0), each in its own random category, medium or hard, with a built-in question bank if it's down. Answers stay hidden: Check and Reveal buttons on the crossword, and the trivia answer shows after you pick. Yesterday's answers print at the bottom of the section. Progress is saved on each device. The EPUB gets the clues with answers at the end of the chapter.
 - **Night mode:** the round button in the top right switches between day and night. Each device remembers its choice.
@@ -92,6 +92,23 @@ http://paper.lan {
 }
 ```
 
+## Email edition
+
+After the morning build the server can email the paper: every section's headlines (the top three with summaries), the weather, the crossword grid and clues, the trivia questions and yesterday's answers. Headlines link to the story pages at `public_url`. It's sent once a day; a failure retries every 15 minutes and posts once to Discord.
+
+Gmail setup: turn on 2-Step Verification, then make an app password at Google Account → Security → App passwords. Add this to `config.json` (the password is read at run time and never logged):
+
+```json
+"email": {
+  "enabled": true,
+  "username": "<YOUR_GMAIL_ADDRESS>",
+  "password": "<16_CHARACTER_APP_PASSWORD>",
+  "to": ["<WHERE_TO_SEND_IT>"]
+}
+```
+
+Test it without waiting for 6 AM: `docker exec morning-paper python -m paper email`. `--save /tmp/email.html` writes the email to a file instead of sending it.
+
 ## Sign-in from outside (port 8443)
 
 guest-caddy serves the paper at `https://twistflix.ddns.net:8443` and adds the header `X-Paper-Remote: 1` to every request (overwriting anything the visitor sends). Requests with that header must be signed in; the LAN port 8790 stays open.
@@ -124,6 +141,8 @@ twistflix.ddns.net:8443 {
 | `retention_days` | `30` | How many days of issues to keep |
 | `stories` | politics 14, national 14, local 12, tech 14, long reads 7 | Stories per section |
 | `disabled_feeds` | `[]` | Outlet names to leave out, e.g. `["Hacker News"]` |
+| `email` | off | The email edition, see above. `smtp_host`/`smtp_port` default to Gmail (`smtp.gmail.com`, 587); `from` defaults to `username`. |
+| `public_url` | `https://twistflix.ddns.net:8443` | Where links in the email point |
 | `extra_feeds` | `[]` | More feeds: `{"section": "tech", "name": "Example", "kind": "rss", "url": "https://..."}` |
 
 ## Development
