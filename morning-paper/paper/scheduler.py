@@ -6,7 +6,7 @@ import threading
 import time
 from datetime import datetime, timedelta
 
-from . import alerts, build
+from . import alerts, build, mailer
 
 log = logging.getLogger("paper.scheduler")
 
@@ -33,6 +33,7 @@ def run_once(cfg, state):
     today = now.date()
     path = build.issues_dir() / today.isoformat() / "index.html"
     if path.exists():
+        _email(cfg, today, state)
         return
     last = state.get("last_attempt")
     if last and now - last < timedelta(minutes=cfg["retry_minutes"]):
@@ -52,6 +53,26 @@ def run_once(cfg, state):
         errs = result.get("feed_errors", []) + result.get("weather_errors", [])
         if len(errs) >= cfg["feed_error_warn"]:
             alerts.discord(cfg, f"Morning paper built with {len(errs)} source errors", errs)
+
+
+def _email(cfg, day, state):
+    """Send the email edition once the day's paper exists. Retries on the
+    next ticks; Discord hears about it once if it keeps failing."""
+    if not mailer.ready(cfg) or mailer.already_sent(day):
+        return
+    last = state.get("last_email")
+    if last and datetime.now(cfg["tz"]) - last < timedelta(minutes=cfg["retry_minutes"]):
+        return
+    state["last_email"] = datetime.now(cfg["tz"])
+    try:
+        mailer.send_daily(cfg, day)
+        state["email_failures"] = 0
+    except Exception as exc:
+        log.exception("Email edition failed")
+        state["email_failures"] = state.get("email_failures", 0) + 1
+        if state["email_failures"] == 1:
+            alerts.discord(cfg, f"Morning paper email failed ({day})",
+                           [str(exc)[:300], f"Retrying every {cfg['retry_minutes']} minutes."])
 
 
 def loop(cfg, stop):

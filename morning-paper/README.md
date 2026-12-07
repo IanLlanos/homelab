@@ -92,6 +92,23 @@ http://paper.lan {
 }
 ```
 
+## Email edition
+
+After the morning build the server can email the paper: every section's headlines (the top three with summaries), the weather, the crossword grid and clues, the trivia questions and yesterday's answers. Headlines link to the story pages at `public_url`. It's sent once a day; a failure retries every 15 minutes and posts once to Discord.
+
+Gmail setup: turn on 2-Step Verification, then make an app password at Google Account → Security → App passwords. Add this to `config.json` (the password is read at run time and never logged):
+
+```json
+"email": {
+  "enabled": true,
+  "username": "<YOUR_GMAIL_ADDRESS>",
+  "password": "<16_CHARACTER_APP_PASSWORD>",
+  "to": ["<WHERE_TO_SEND_IT>"]
+}
+```
+
+Test it without waiting for 6 AM: `docker exec morning-paper python -m paper email`. `--save /tmp/email.html` writes the email to a file instead of sending it.
+
 ## Settings (config.json)
 
 | Key | Default | What it does |
@@ -106,6 +123,8 @@ http://paper.lan {
 | `retention_days` | `30` | How many days of issues to keep |
 | `stories` | politics 14, national 14, local 12, tech 14, long reads 7 | Stories per section |
 | `disabled_feeds` | `[]` | Outlet names to leave out, e.g. `["Hacker News"]` |
+| `email` | off | The email edition, see above. `smtp_host`/`smtp_port` default to Gmail (`smtp.gmail.com`, 587); `from` defaults to `username`. |
+| `public_url` | `https://twistflix.ddns.net:8443` | Where links in the email point |
 | `extra_feeds` | `[]` | More feeds: `{"section": "tech", "name": "Example", "kind": "rss", "url": "https://..."}` |
 
 ## Development

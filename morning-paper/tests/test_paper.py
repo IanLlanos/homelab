@@ -16,7 +16,7 @@ os.environ["PAPER_DATA"] = str(TMP / "data")
 os.environ["PAPER_CONFIG"] = str(TMP / "config.json")
 (TMP / "config.json").write_text(json.dumps({"token": "secret-token", "port": 18790}))
 
-from paper import build, location, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
+from paper import build, location, mailer, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
 from tests import fakes  # noqa: E402
 
 MODULES = (news, weather, location, puzzles)
@@ -367,6 +367,61 @@ class TestPuzzles(Base):
             chapter = z.read("EPUB/puzzles.xhtml").decode()
         self.assertIn("The Daily Mini", chapter)
         self.assertIn("Answers", chapter)
+
+
+class TestEmail(Base):
+    def _build_two_days(self):
+        from datetime import timedelta
+        today = datetime.now(self.cfg["tz"]).date()
+        build.build(self.cfg, day=today - timedelta(days=1))
+        build.build(self.cfg)
+        return today
+
+    def test_compose(self):
+        today = self._build_two_days()
+        cfg = {**self.cfg, "email": {**self.cfg["email"], "username": "me@example.com"}}
+        msg = mailer.compose(mailer.load_issue(today), cfg, ["me@example.com"])
+        self.assertTrue(msg["Subject"].startswith(self.cfg["paper_name"]))
+        self.assertIn("me@example.com", msg["From"])
+        html = msg.get_body(("html",)).get_content()
+        text = msg.get_body(("plain",)).get_content()
+        self.assertIn("https://twistflix.ddns.net:8443/issue/" + today.isoformat() + "/story-", html)
+        for part in ("National Politics", "The Daily Mini", "Trivia of the Day", "Yesterday's Answers"):
+            self.assertIn(part, html)
+        self.assertNotIn("<script", html)
+        self.assertIn("Read it online", html)
+        self.assertNotIn("data-a=", html)  # today's crossword answers stay out of the email
+        self.assertLess(len(html.encode()), 100_000)  # Gmail clips messages over ~102 KB
+        self.assertIn("NATIONAL POLITICS", text)
+
+    def test_daily_send_once_and_only_when_set_up(self):
+        today = self._build_two_days()
+        sent = []
+
+        class FakeSMTP:
+            def __init__(self, host, port, timeout=None):
+                self.host = host
+
+            def starttls(self, context=None):
+                pass
+
+            def login(self, user, password):
+                sent.append(("login", user, password))
+
+            def send_message(self, msg):
+                sent.append(("send", msg["To"]))
+
+            def quit(self):
+                pass
+
+        self.assertIsNone(mailer.send_daily(self.cfg, today))  # not enabled
+        cfg = {**self.cfg, "email": {**self.cfg["email"], "enabled": True, "username": "me@example.com",
+                                     "password": "abcd efgh ijkl mnop", "to": "me@example.com"}}
+        with mock.patch.object(mailer.smtplib, "SMTP", FakeSMTP):
+            self.assertEqual(mailer.send_daily(cfg, today)["status"], "sent")
+            self.assertIsNone(mailer.send_daily(cfg, today))  # once a day
+            scheduler._email(cfg, today, {})
+        self.assertEqual(sent, [("login", "me@example.com", "abcdefghijklmnop"), ("send", "me@example.com")])
 
 
 class TestServer(Base):

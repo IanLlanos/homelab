@@ -13,6 +13,15 @@
   },
   "grayscale_photos": true,
   "retention_days": 30,
+  "public_url": "https://twistflix.ddns.net:8443",
+  "email": {
+    "enabled": false,
+    "smtp_host": "smtp.gmail.com",
+    "smtp_port": 587,
+    "username": "<YOUR_GMAIL_ADDRESS>",
+    "password": "<16_CHARACTER_GMAIL_APP_PASSWORD>",
+    "to": ["<WHERE_TO_SEND_IT>"]
+  },
   "disabled_feeds": [],
   "extra_feeds": []
 }
