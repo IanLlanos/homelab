@@ -517,12 +517,10 @@ html.inside:not(.vt-theme)::view-transition-old(root) { z-index: 1; }
 ::view-transition-image-pair(paper-flap) { clip-path: polygon(0 0, 0 0, 0 0); }
 html.vt-theme::view-transition-group(paper-flap) { display: none; }
 
-/* Night/Day Edition: the new edition washes in like ink from the button. */
-html.vt-theme::view-transition-old(root) { animation: none; }
-html.vt-theme::view-transition-new(root) { animation: paper-ink-wash .6s cubic-bezier(.4, 0, .2, 1) both; }
-@keyframes paper-ink-wash {
-  from { clip-path: circle(0 at var(--vt-x, 90%) var(--vt-y, 0)); }
-  to   { clip-path: circle(150vmax at var(--vt-x, 90%) var(--vt-y, 0)); }
+/* Night/Day Edition: a slow, gentle cross-fade between the two editions. */
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
+  animation-duration: .9s; animation-timing-function: cubic-bezier(.4, 0, .2, 1);
 }
 
 /* The first look at each day's paper: a roll of newsprint unrolls down the

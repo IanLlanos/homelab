@@ -32,12 +32,6 @@ function paperToggleTheme(btn) {
   var still = root.classList.contains("eink") ||
     (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   if (document.startViewTransition && !still) {
-    /* Night/Day Edition washes in from the button that was pressed. */
-    if (btn && btn.getBoundingClientRect) {
-      var r = btn.getBoundingClientRect();
-      root.style.setProperty("--vt-x", Math.round(r.left + r.width / 2) + "px");
-      root.style.setProperty("--vt-y", Math.round(r.top + r.height / 2) + "px");
-    }
     root.classList.add("vt-theme");
     var t = document.startViewTransition(paperSwapTheme);
     t.finished.then(function () { root.classList.remove("vt-theme"); }, function () { root.classList.remove("vt-theme"); });
