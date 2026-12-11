@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="{% block kind %}inside{% endblock %}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="/static/icon.png">
 <title>{% block title %}{{ cfg.paper_name }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/paper.css?v={{ static_version }}">
+<script src="/static/turn.js?v={{ static_version }}"></script>
 <script>
 /* Style switch: ?style=eink or ?style=color, remembered on this device. */
 (function () {
@@ -26,7 +27,25 @@
   try { t = localStorage.getItem("paperTheme"); } catch (e) {}
   if (t === "dark") { document.documentElement.className += " dark"; }
 })();
-function paperToggleTheme() {
+function paperToggleTheme(btn) {
+  var root = document.documentElement;
+  var still = root.classList.contains("eink") ||
+    (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (document.startViewTransition && !still) {
+    /* Night/Day Edition washes in from the button that was pressed. */
+    if (btn && btn.getBoundingClientRect) {
+      var r = btn.getBoundingClientRect();
+      root.style.setProperty("--vt-x", Math.round(r.left + r.width / 2) + "px");
+      root.style.setProperty("--vt-y", Math.round(r.top + r.height / 2) + "px");
+    }
+    root.classList.add("vt-theme");
+    var t = document.startViewTransition(paperSwapTheme);
+    t.finished.then(function () { root.classList.remove("vt-theme"); }, function () { root.classList.remove("vt-theme"); });
+    return;
+  }
+  paperSwapTheme();
+}
+function paperSwapTheme() {
   var root = document.documentElement;
   var dark = root.classList.toggle("dark");
   try { localStorage.setItem("paperTheme", dark ? "dark" : "light"); } catch (e) {}
@@ -42,8 +61,10 @@ function paperNoPhoto(img) {
   if (fig) { fig.parentNode.removeChild(fig); }
 }
 </script>
+{% block head %}{% endblock %}
 </head>
 <body class="{% if cfg.grayscale_photos %}gray-photos{% endif %}">
+<div class="vt-flap" aria-hidden="true"></div>
 {% block body %}{% endblock %}
 </body>
 </html>

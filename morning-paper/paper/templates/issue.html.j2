@@ -1,9 +1,39 @@
 {% extends "base.html.j2" %}
 {% import "_weather.html.j2" as wx %}
 {% import "_puzzles.html.j2" as pz %}
+{% block kind %}front{% endblock %}
+{% block head %}
+<script>
+/* The first look at each day's paper is unrolled onto the desk; later visits are not. */
+(function () {
+  try {
+    var still = document.documentElement.className.indexOf("eink") >= 0 ||
+      (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (!still && localStorage.getItem("paperUnfolded") !== "{{ issue.date }}") {
+      localStorage.setItem("paperUnfolded", "{{ issue.date }}");
+      var root = document.documentElement;
+      root.className += " unfold";
+      var done = function () { root.classList.remove("unfold"); };
+      document.addEventListener("animationend", function (e) {
+        if (e.animationName === "paper-unroll") { done(); }
+      });
+      /* Wait for the type to arrive so the masthead doesn't change face mid-way. */
+      var go = function () { root.classList.add("unfold-go"); setTimeout(done, 2500); };
+      if (document.fonts && document.fonts.load && window.Promise) {
+        Promise.all([document.fonts.load("400 1em Masthead"), document.fonts.load("900 1em Headline")]).then(go, go);
+        setTimeout(go, 1200);
+      } else { go(); }
+    }
+  } catch (e) {}
+})();
+</script>
+{% endblock %}
 {% block title %}{{ cfg.paper_name }} · {{ issue.date|longdate }}{% endblock %}
 {% block body %}
+{% set pg = namespace(n=1) %}
+{% macro folio(issue, title) %}{% set pg.n = pg.n + 1 %}<div class="folio" aria-hidden="true"><span>Page {{ pg.n }}</span><span class="folio-mid">{{ cfg.paper_name }} · {{ issue.date|longdate }}</span><span>{{ title }}</span></div>{% endmacro %}
 <div class="page">
+<div class="intro-roll" aria-hidden="true"><i></i></div>
 <header class="masthead">
   <div class="strip">
     <span>Vol. {{ issue.volume|roman }} · No. {{ issue.number }}</span>
@@ -22,7 +52,7 @@
       </div>
     {% endif %}
   </div>
-  <div class="motto"><span class="fleuron">❧</span> “{{ cfg.motto }}” <span class="fleuron flip">❧</span></div>
+  {% include "_ribbon.html.j2" %}
   <div class="established">Established {{ issue.date[:4]|int|roman }} · Printed Daily at {{ cfg.build_time|hm12 }} · Weather, Politics, the Nation &amp; the Sciences</div>
 </header>
 
@@ -45,11 +75,14 @@
     </div>
   </div>
 </article>
+<div class="fold" aria-hidden="true"></div>
 {% endif %}
 
 {% for sec in sections if sec.stories %}
 <section class="section section-{{ sec.key }}" id="{{ sec.key }}">
-  <h2 class="section-head"><span><span class="orn">✦</span> {% if sec.key == "local" %}{{ issue.place_label if not issue.near_home else cfg.home.name }} &amp; Vicinity{% else %}{{ sec.title }}{% endif %} <span class="orn">✦</span></span></h2>
+  {% set sec_title %}{% if sec.key == "local" %}{{ issue.place_label if not issue.near_home else cfg.home.name }} &amp; Vicinity{% else %}{{ sec.title }}{% endif %}{% endset %}
+  {{ folio(issue, sec.title) }}
+  <h2 class="section-head"><span class="sh">{{ sec_title }}</span></h2>
   {% set top = sec.stories[0] %}
   <article class="feature{% if top.image %} has-photo{% endif %}">
     {% if top.image %}<figure><img src="{{ top.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="paperNoPhoto(this)" onload="if(this.naturalWidth&lt;60)paperNoPhoto(this)"></figure>{% endif %}
@@ -71,10 +104,11 @@
 </section>
 {% endfor %}
 
-{% if issue.puzzles %}{{ pz.section(issue) }}{% endif %}
+{% if issue.puzzles %}{{ pz.section(issue, folio) }}{% endif %}
 
 <section class="section section-weather" id="weather">
-  <h2 class="section-head"><span><span class="orn">✦</span> The Weather Almanac <span class="orn">✦</span></span></h2>
+  {{ folio(issue, "The Weather") }}
+  <h2 class="section-head"><span class="sh">The Weather Almanac</span></h2>
   <div class="wx-grid">
     {% for box in issue.weather %}{{ wx.detail(box) }}{% endfor %}
   </div>

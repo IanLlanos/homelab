@@ -9,7 +9,7 @@ from markupsafe import Markup
 from . import puzzles
 from .settings import PACKAGE_DIR, data_dir
 
-STATIC_VERSION = "9"
+STATIC_VERSION = "10"
 
 
 def _dt(value, tz):
@@ -148,9 +148,30 @@ def make_env(cfg):
         return out
 
     env.filters.update(clock=clock, when=when, hm12=hm12, longdate=longdate, weekday=weekday, roman=roman,
-                       hourly_chart=hourly_chart, hourly_summary=hourly_summary)
+                       hourly_chart=hourly_chart, hourly_summary=hourly_summary, wxicon=wx_icon)
     env.globals.update(cfg=cfg, static_version=STATIC_VERSION, trivia_questions=puzzles.questions)
     return env
+
+
+WX_ICONS = (
+    (("thunder", "storm", "lightning"), "storm"),
+    (("snow", "sleet", "flurr", "ice", "freezing", "blizzard"), "snow"),
+    (("rain", "shower", "drizzle"), "rain"),
+    (("fog", "haze", "mist", "smoke", "dust"), "fog"),
+    (("partly", "mostly sunny", "mostly clear", "few clouds", "scattered"), "partly"),
+    (("cloud", "overcast"), "cloud"),
+    (("wind", "breez", "blustery"), "wind"),
+)
+
+
+def wx_icon(conditions):
+    """Which woodcut weather picture fits a forecast phrase: sun, partly, cloud,
+    rain, storm, snow, fog or wind."""
+    text = (conditions or "").lower()
+    for words, key in WX_ICONS:
+        if any(w in text for w in words):
+            return key
+    return "sun"
 
 
 def _lead(issue):

@@ -393,3 +393,183 @@ html.eink.dark .cw-cell.cw-cur { background: #555; }
 .login-box button { margin-top: 16px; font: 700 13px/1 "Body", Georgia, serif; letter-spacing: .12em; text-transform: uppercase;
   color: var(--ink); background: transparent; border: 1px solid var(--rule); padding: 12px 18px; cursor: pointer; border-radius: 0; }
 .login-error { color: var(--accent); font-style: italic; margin: 10px 0 0; }
+
+/* =====================================================================
+   Broadsheet flair (Dec 2026): the sheet on a desk, a crease above the
+   fold, ribbon motto, scrollwork section heads, folio lines, woodcut
+   weather, worn ink, an engraved initial, and page-turn animations.
+   ===================================================================== */
+:root {
+  --desk: #2b231c;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 16'%3E%3Cpath d='M0 8 L44 7.3 L44 8.7 Z'/%3E%3Cpath d='M44 8 C50 8 52 3 57.5 3 C62.5 3 63.5 8.5 59.5 9.8 C56.5 10.8 54.5 7.6 57.2 6.4' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M44 8 C50 8 52 13 57.5 13 C61 13 63 11.5 64 10' fill='none' stroke='black' stroke-width='.8' stroke-linecap='round'/%3E%3Ccircle cx='66.5' cy='8' r='1.1'/%3E%3Cpath d='M70 8 L74 4.2 L78 8 L74 11.8 Z'/%3E%3C/svg%3E");
+  --speckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.2 4.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+  --woodgrain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .6' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
+}
+html.dark {
+  --desk: #070706;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* The sheet. On tablets and computers it lies on a walnut desk with aged
+   edges and a turned-up corner; on phones it fills the screen as before. */
+body, html.dark body { background-image: none; }
+.page { background-color: var(--paper); background-image: var(--grain); position: relative; }
+@media (min-width: 900px) {
+  html { background: var(--desk) var(--woodgrain); }
+  body { background: transparent; }
+  .name { font-size: clamp(46px, 7.3vw, 100px); }
+  .page {
+    width: calc(100% - 2 * clamp(14px, 2.6vw, 44px));
+    margin-bottom: 44px;
+    box-shadow: inset 0 0 0 1px rgba(90, 64, 30, .18), inset 0 0 90px rgba(120, 88, 40, .16),
+                0 2px 3px rgba(0, 0, 0, .35), 0 22px 48px rgba(0, 0, 0, .5);
+  }
+  html.dark .page { box-shadow: inset 0 0 0 1px rgba(255, 245, 220, .06), inset 0 0 90px rgba(0, 0, 0, .5), 0 22px 48px rgba(0, 0, 0, .8); }
+  .page::after {
+    content: ""; position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; pointer-events: none;
+    background: linear-gradient(315deg, var(--desk) 50%, #d8ccb1 50%, #ebe2cd 78%, #d3c6aa);
+    box-shadow: -3px -3px 6px rgba(60, 40, 10, .18);
+  }
+  html.dark .page::after { background: linear-gradient(315deg, var(--desk) 50%, #2b2823 50%, #35312a 78%, #26231f); }
+}
+
+/* The crease where the paper was folded, just under the lead story. */
+.fold { position: relative; height: 0; margin: 0 calc(-1 * var(--gutter)); pointer-events: none; }
+.fold::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 22px;
+  background: linear-gradient(to bottom, rgba(90, 64, 30, 0), rgba(90, 64, 30, .09) 46%, rgba(255, 252, 240, .7) 52%, rgba(90, 64, 30, .05) 60%, rgba(90, 64, 30, 0));
+}
+html.dark .fold::before { background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.45) 46%, rgba(255,245,220,.08) 52%, rgba(0,0,0,.2) 60%, rgba(0,0,0,0)); }
+@media (min-width: 900px) { .fold { margin: 0 calc(-1 * var(--gutter)); } }
+
+/* Motto on a ribbon banner */
+.motto { padding: 6px 0 2px; font-size: 14px; }
+.ribbon { display: inline-flex; align-items: flex-start; max-width: 100%; }
+.rb-tail { width: 40px; height: 34px; flex: none; overflow: visible; }
+.rb-tail .rb-back { fill: var(--paper); stroke: var(--rule); stroke-width: 1; stroke-linejoin: round; }
+.rb-tail .rb-fold { fill: var(--rule); }
+.rb-l { margin-right: -10px; }
+.rb-r { margin-left: -10px; }
+.rb-band {
+  position: relative; z-index: 1; display: flex; align-items: center; min-height: 28px;
+  padding: 2px 20px 3px; background: var(--paper); color: var(--ink);
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  box-shadow: inset 0 3px 0 -2px var(--hair), inset 0 -3px 0 -2px var(--hair);
+}
+.page .rb-band, .page .rb-tail .rb-back { background-image: none; }
+
+/* Section heads with scrollwork, and running folio lines like real pages. */
+.section { margin-top: 38px; }
+.feature.has-photo { align-items: start; }
+.folio {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+  padding-bottom: 4px; margin-bottom: 8px; border-bottom: 1px solid var(--hair);
+}
+.folio > span:last-child { font-style: italic; text-transform: none; letter-spacing: .04em; font-size: 12px; }
+.section-head .sh { display: inline-flex; align-items: center; justify-content: center; }
+.section-head .sh::before, .section-head .sh::after {
+  content: ""; flex: none; width: 76px; height: 15px; margin: 0 14px; background-color: var(--ink);
+  -webkit-mask: var(--flourish) center / contain no-repeat; mask: var(--flourish) center / contain no-repeat;
+}
+.section-head .sh::after { transform: scaleX(-1); margin-left: 10px; }
+
+/* Woodcut weather pictures */
+.wxi { width: 42px; height: 42px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.wxi .wxi-fill { fill: var(--paper); }
+.wxi .wxi-dot, .wxi .wxi-bolt { fill: currentColor; stroke: none; }
+.wxi .wxi-hatch { stroke-width: .9; }
+.ear-row { display: flex; align-items: center; gap: 6px; margin: 2px 0 1px; }
+.ear-row .ear-temp { white-space: nowrap; }
+.wxi-sm { width: 22px; height: 22px; vertical-align: -6px; margin-right: 7px; stroke-width: 2.4; }
+.wxi-sm .wxi-hatch { stroke-width: 1.6; }
+.wxi-sm .wxi-dot, .wxi-sm .wxi-sun path:last-child { display: none; }
+.wxi-lg { width: 58px; height: 58px; float: left; margin: -4px 12px 2px 0; }
+
+/* Worn letterpress ink on the nameplate and the banner headline. */
+.name a, .lead-head a {
+  -webkit-mask-image: var(--speckle); mask-image: var(--speckle);
+  -webkit-mask-size: 220px; mask-size: 220px;
+}
+
+/* An engraved, framed initial on the lead story. */
+.lead-text .dropcap + p { clear: left; }
+.lead .dropcap::first-letter {
+  font-size: 3.1em; line-height: .86; padding: .1em .12em .04em; margin: .1em .16em 0 0;
+  border: 1px solid var(--rule); outline: 1px solid var(--rule); outline-offset: -4px;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--ink) 16%, transparent) 3px 4px), var(--paper);
+}
+
+/* Page turns between the front page and the inside pages (Safari 18.2+,
+   Chrome 126+). Browsers without it just change pages as before. */
+@view-transition { navigation: auto; }
+/* The peel itself is drawn by static/turn.js; these set the stage for it.
+   .vt-flap is an empty, full-screen layer whose transition snapshot becomes
+   the curled-over back of the page. */
+.vt-flap { position: fixed; inset: 0; pointer-events: none; view-transition-name: paper-flap; }
+html:not(.vt-theme)::view-transition-old(root),
+html:not(.vt-theme)::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.inside:not(.vt-theme)::view-transition-old(root) { z-index: 1; }
+::view-transition-group(paper-flap) { animation: none; filter: drop-shadow(-8px 6px 12px rgba(30, 20, 5, .38)); }
+::view-transition-old(paper-flap), ::view-transition-new(paper-flap) { animation: none; opacity: 0; }
+::view-transition-image-pair(paper-flap) { clip-path: polygon(0 0, 0 0, 0 0); }
+html.vt-theme::view-transition-group(paper-flap) { display: none; }
+
+/* Night/Day Edition: the new edition washes in like ink from the button. */
+html.vt-theme::view-transition-old(root) { animation: none; }
+html.vt-theme::view-transition-new(root) { animation: paper-ink-wash .6s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes paper-ink-wash {
+  from { clip-path: circle(0 at var(--vt-x, 90%) var(--vt-y, 0)); }
+  to   { clip-path: circle(150vmax at var(--vt-x, 90%) var(--vt-y, 0)); }
+}
+
+/* The first look at each day's paper: a roll of newsprint unrolls down the
+   sheet, thinning as it goes. */
+.intro-roll { display: none; }
+html.unfold .intro-roll {
+  display: block; position: absolute; z-index: 50; left: 0; right: 0; top: 0;
+  height: calc(100vh + 90px); pointer-events: none;
+  background: var(--desk) var(--woodgrain);
+  animation: paper-unroll 1.6s cubic-bezier(.42, 0, .25, 1) both;
+}
+@media (max-width: 899px) { html.unfold .intro-roll { background: #2b231c var(--woodgrain); } }
+html.unfold .intro-roll i {
+  position: absolute; left: -5px; right: -5px; top: -30px; height: 60px; border-radius: 7px;
+  transform-origin: 50% 0;
+  background:
+    linear-gradient(to bottom, #6f634f 0%, #b9ab8e 12%, #e9dfc8 30%, #fbf6ea 44%, #efe6d2 58%, #cbbd9f 76%, #8e8068 92%, #5e5343 100%);
+  box-shadow: 0 -14px 18px -6px rgba(40, 26, 8, .32), 0 8px 12px rgba(0, 0, 0, .45);
+  animation: paper-roll-thin 1.6s cubic-bezier(.42, 0, .25, 1) both;
+}
+html.dark.unfold .intro-roll i {
+  background: linear-gradient(to bottom, #050504 0%, #1d1a16 14%, #3a342c 40%, #4a433a 50%, #2c2823 70%, #0c0b09 100%);
+}
+@keyframes paper-unroll { from { transform: translateY(0); } to { transform: translateY(calc(100vh + 90px)); } }
+@keyframes paper-roll-thin { from { transform: scaleY(1); } to { transform: scaleY(.55); } }
+
+html.unfold:not(.unfold-go) .intro-roll, html.unfold:not(.unfold-go) .intro-roll i { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.unfold .intro-roll { display: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .folio-mid { display: none; }
+  .section-head .sh::before, .section-head .sh::after { width: 40px; margin: 0 8px; }
+  .rb-tail { width: 26px; }
+  .rb-band { padding: 2px 10px 3px; font-size: 13px; }
+  .wxi-lg { width: 46px; height: 46px; }
+}
+
+/* E-ink: none of the decoration or motion. */
+html.eink { background: #fff; }
+html.eink .page { box-shadow: none; background-image: none; width: auto; }
+html.eink .page::after, html.eink .fold, html.eink .rb-tail, html.eink .vt-flap { display: none; }
+html.eink .name a, html.eink .lead-head a { -webkit-mask-image: none; mask-image: none; }
+html.eink .lead .dropcap::first-letter { background: none; outline: none; border: 0; }
+html.eink .intro-roll { display: none !important; }
+html.eink::view-transition-group(*), html.eink::view-transition-old(*), html.eink::view-transition-new(*) { animation: none !important; }

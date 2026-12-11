@@ -272,6 +272,17 @@ class TestBuild(Base):
         self.assertEqual([b["name"] for b in issue["weather"]], ["Dallas", "Chicago, Illinois"])
 
 
+class TestWeatherIcons(unittest.TestCase):
+    def test_conditions_pick_a_picture(self):
+        from paper.render import wx_icon
+        cases = {"Sunny": "sun", "Clear": "sun", "Partly cloudy": "partly", "Mostly Sunny": "partly",
+                 "Mostly Cloudy": "cloud", "Overcast": "cloud", "Light rain": "rain",
+                 "Chance Rain Showers": "rain", "Slight Chance Showers And Thunderstorms": "storm",
+                 "Snow likely": "snow", "Patchy Fog": "fog", "Breezy": "wind", "": "sun", None: "sun"}
+        for text, key in cases.items():
+            self.assertEqual(wx_icon(text), key, text)
+
+
 class TestPuzzles(Base):
     def test_crossword_is_full_and_consistent(self):
         words = puzzles.load_words()
