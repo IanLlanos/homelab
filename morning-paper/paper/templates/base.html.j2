@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="/static/icon.png">
 <title>{% block title %}{{ cfg.paper_name }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/paper.css?v={{ static_version }}">
+<script src="/static/turn.js?v={{ static_version }}"></script>
 <script>
 /* Style switch: ?style=eink or ?style=color, remembered on this device. */
 (function () {
@@ -63,6 +64,7 @@ function paperNoPhoto(img) {
 {% block head %}{% endblock %}
 </head>
 <body class="{% if cfg.grayscale_photos %}gray-photos{% endif %}">
+<div class="vt-flap" aria-hidden="true"></div>
 {% block body %}{% endblock %}
 </body>
 </html>
