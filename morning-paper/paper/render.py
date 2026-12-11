@@ -9,7 +9,7 @@ from markupsafe import Markup
 from . import puzzles
 from .settings import PACKAGE_DIR, data_dir
 
-STATIC_VERSION = "10"
+STATIC_VERSION = "11"
 
 
 def _dt(value, tz):
