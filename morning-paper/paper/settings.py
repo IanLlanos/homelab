@@ -44,6 +44,8 @@ DEFAULTS = {
     # This Weekend in Dallas (Thursday to Sunday, when you're home): events from
     # the CultureMap Dallas and Dallas Observer things-to-do guides.
     "weekend_guide": True,
+    # Leave out sports stories (game coverage, teams, sports outlets).
+    "skip_sports": True,
     # The Plex Theatre listings. Each needs its API key (Settings > General in
     # Sonarr and Radarr). Leave a key empty to leave that half out.
     "sonarr": {"url": "http://host.docker.internal:8989", "api_key": ""},
