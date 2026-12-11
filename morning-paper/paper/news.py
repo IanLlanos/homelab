@@ -1,6 +1,7 @@
 """Fetch feeds, pick the day's stories, and pull full article text."""
 import html
 import json
+import math
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -55,7 +56,22 @@ PARA_SPLIT_RE = re.compile(r"</p\s*>|<br\s*/?>\s*<br\s*/?>|</h[1-6]>|</li>", re.
 LDJSON_RE = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.I | re.S)
 P_RE = re.compile(r"<p[\s>].*?</p\s*>", re.I | re.S)
 STOP = {"the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "is", "are", "at", "as", "by",
-        "with", "from", "after", "over", "says", "say", "new", "his", "her", "its", "be", "was"}
+        "with", "from", "after", "over", "says", "say", "new", "his", "her", "its", "be", "was",
+        "amid", "into", "about", "than", "this", "that", "what", "how", "why", "who", "will", "could",
+        "would", "more", "out", "up", "not", "has", "have", "had", "were", "they", "their", "it's", "you",
+        "us", "we", "he", "it", "no", "so", "do", "go", "my", "me", "if", "vs", "into", "off", "but"}
+HEAD_WORD_RE = re.compile(r"[a-z0-9](?:[a-z0-9.']*[a-z0-9])?")
+# Headlines that differ only in these are different stories.
+CONTRAST = [{"republican", "democrat"}, {"house", "senate"}, {"gop", "democrat"}]
+# Podcast episodes and radio segments: fine in a section, but not as the lead.
+AUDIO_RE = re.compile(
+    r"\bpodcast\b|\bepisode\b|\blisten(?:ing)? (?:now|here|to (?:the|this|our|today))|\bon (?:today's|this) (?:show|episode)"
+    r"|^(?:consider this|up first|throughline|fresh air|planet money|the indicator|short wave|code switch"
+    r"|it's been a minute|wild card|embedded|pop culture happy hour|the npr politics podcast|axios today"
+    r"|politico playbook (?:daily|deep dive)|today, explained|the daily)\b"
+    r"|\b(?:npr|pbs)'s (?:morning edition|all things considered|weekend edition)\b", re.I)
+AUDIO_LINK_RE = re.compile(r"/(?:podcast|podcasts|audio|radio|listen|programs)/|[?&]ft=nprml|/sections/(?:podcasts|programs)", re.I)
+ALSO_MAX = 6
 
 
 def clean_text(raw):
@@ -241,19 +257,80 @@ def fetch_feed(feed, cfg, since):
     return items
 
 
+def is_audio(story):
+    """A podcast episode or radio segment rather than a written story."""
+    text = " ".join(filter(None, [story.get("title"), story.get("summary")]))
+    return bool(AUDIO_RE.search(text) or AUDIO_LINK_RE.search(story.get("link") or ""))
+
+
+def _stem(word):
+    word = word.replace("\u2019", "'")
+    if word.endswith("'s"):
+        word = word[:-2]
+    if word.endswith("ss"):
+        return word
+    for suffix in ("ing", "ies", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)] + ("y" if suffix == "ies" else "")
+    return word
+
+
 def _key_words(title):
-    return {w for w in WORD_RE.findall(title.lower()) if w not in STOP and len(w) > 2}
+    words = (_stem(w) for w in HEAD_WORD_RE.findall(html.unescape(title or "").lower().replace("\u2019", "'")))
+    return {w for w in words if w not in STOP and len(w) > 1}
 
 
-def _is_dup(title, seen):
-    words = _key_words(title)
-    if not words:
+def _proper(title):
+    """Capitalised words inside a sentence-case headline: the places and
+    names that tell two similar headlines apart. Title Case headlines give none."""
+    tokens = re.findall(r"[A-Za-z][A-Za-z.'\u2019]*", html.unescape(title or ""))[1:]
+    caps = [t for t in tokens if t[0].isupper()]
+    if not tokens or len(caps) > 0.6 * len(tokens):
+        return frozenset()
+    return frozenset(w for w in (_stem(t.lower().replace("\u2019", "'")) for t in caps) if w not in STOP)
+
+
+def _weights(items):
+    """Words in many different headlines (Trump, Texas, Dallas) say less about
+    which story it is. A heavily covered story repeats its own words in
+    maybe eight headlines, so only words past that count for less."""
+    df = {}
+    for item in items:
+        for w in _key_words(item["title"]):
+            df[w] = df.get(w, 0) + 1
+    return lambda w: 1.0 if df.get(w, 0) <= 8 else max(0.25, (8 / df[w]) ** 0.5)
+
+
+def same_story(a, b, weight=lambda w: 1.0, proper_a=frozenset(), proper_b=frozenset()):
+    """Two headlines (as key-word sets) about the same event. Precision over
+    recall: a miss just prints a near-repeat, a wrong match hides a story."""
+    shared = a & b
+    if len(shared) < 3:
         return False
-    for other in seen:
-        inter = len(words & other)
-        if inter >= 3 and inter / len(words | other) >= 0.5:
-            return True
-    return False
+    if (proper_a - b) and (proper_b - a):
+        return False  # "...shooting in Deep Ellum" and "...shooting in Oak Cliff"
+    for pair in CONTRAST:
+        if (a - b) & pair and (b - a) & pair and not shared & pair:
+            return False
+    total = lambda words: sum(weight(w) for w in words)
+    return total(shared) / min(total(a), total(b)) >= 0.5
+
+
+def _match(words, proper, seen, weight):
+    for other, other_proper, story in seen:
+        if same_story(words, other, weight, proper, other_proper):
+            return story
+    return None
+
+
+def _add_also(story, item):
+    """Note that another outlet carried the same story."""
+    also = story.setdefault("also", [])
+    if item["source"] == story["source"] or any(a["source"] == item["source"] for a in also):
+        return
+    if len(also) < ALSO_MAX:
+        also.append({"source": item["source"], "title": item["title"], "link": item["link"],
+                     "gnews": item.get("gnews", False)})
 
 
 def gather(feeds, cfg, now):
@@ -272,9 +349,10 @@ def gather(feeds, cfg, now):
 
 def pick(items, section_order, limits):
     """Round-robin across outlets so no single source dominates a section,
-    newest first within each outlet, and drop near-duplicate headlines across
-    the whole paper."""
-    seen_words, seen_links = [], set()
+    newest first within each outlet. A story other outlets also ran is printed
+    once, with those outlets listed under it ("Also reported by")."""
+    weight = _weights(items)
+    seen, seen_links = [], set()
     chosen = {}
     for section in section_order:
         by_source = {}
@@ -291,14 +369,28 @@ def pick(items, section_order, limits):
                     queues.remove(queue)
                     continue
                 item = queue.pop(0)
-                if item["link"] in seen_links or _is_dup(item["title"], seen_words):
+                if item["link"] in seen_links:
+                    continue
+                words, proper = _key_words(item["title"]), _proper(item["title"])
+                twin = _match(words, proper, seen, weight)
+                if twin is not None:
+                    _add_also(twin, item)
                     continue
                 seen_links.add(item["link"])
-                seen_words.append(_key_words(item["title"]))
+                seen.append((words, proper, item))
                 picked.append(item)
                 if len(picked) >= limits.get(section, 6):
                     break
         chosen[section] = picked
+    # Outlets whose version didn't make the paper still get a mention.
+    for item in items:
+        if item["link"] not in seen_links:
+            twin = _match(_key_words(item["title"]), _proper(item["title"]), seen, weight)
+            if twin is not None and twin is not item:
+                _add_also(twin, item)
+    for lst in chosen.values():
+        for story in lst:
+            story.setdefault("also", [])
     return chosen
 
 
@@ -381,10 +473,14 @@ def _article(item, cfg):
 
 def add_full_text(chosen, cfg):
     stories = [s for lst in chosen.values() for s in lst]
-    mapping = _resolve_gnews([s["link"] for s in stories if s["gnews"]])
-    for s in stories:
+    also = [a for s in stories for a in s.get("also", [])]
+    mapping = _resolve_gnews([s["link"] for s in stories if s["gnews"]]
+                             + [a["link"] for a in also if a.get("gnews")])
+    for s in stories + also:
         if s["link"] in mapping:
             s["link"] = mapping[s["link"]]
+    for s in stories:
+        s["also"] = [a for a in s.get("also", []) if not SKIP_LINK_RE.search(a["link"])]
     # Google News links only show their real address once resolved: drop
     # event listings, videos and the like found that way.
     for key, lst in chosen.items():

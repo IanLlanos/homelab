@@ -5,7 +5,7 @@ import shutil
 import threading
 from datetime import date, datetime, timedelta, timezone
 
-from . import extras, location, news, puzzles, render, weather
+from . import extras, location, news, puzzles, render, weather, weekend
 from .settings import data_dir
 from .sources import SECTIONS, all_feeds
 
@@ -117,6 +117,11 @@ def _build(cfg, day, force):
         issue["theatre"] = extras.theatre(cfg, now)
     except Exception:
         log.exception("Plex Theatre listings failed")
+    if weekend.wanted(cfg, day, near_home):
+        try:
+            issue["weekend"] = weekend.guide(cfg, now)
+        except Exception:
+            log.exception("Weekend guide failed")
     # Number every story so story pages have stable addresses.
     n = 0
     for sec in issue["sections"]:

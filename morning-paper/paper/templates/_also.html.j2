@@ -1,0 +1,12 @@
+{# "Also reported by": other outlets that ran the same story. #}
+{% macro line(s) -%}
+{% if s.also %}<p class="also">Also reported by {{ s.also|map(attribute="source")|list|andjoin }}</p>{% endif %}
+{%- endmacro %}
+{% macro links(s) -%}
+{% if s.also %}
+<div class="also-box">
+  <p class="also-head">Also Reported By</p>
+  <ul>{% for a in s.also %}<li><a href="{{ a.link }}" rel="noopener">{{ a.source }}</a> <span class="also-title">“{{ a.title }}”</span></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{%- endmacro %}

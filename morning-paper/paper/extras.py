@@ -397,5 +397,6 @@ def extra(lead, issue, need=4):
             theirs = _words(s.get("title"))
             if theirs and len(mine & theirs) / len(mine | theirs) >= 0.3:
                 sources.add(s.get("source"))
+    sources.update(a.get("source") for a in lead.get("also") or [])
     sources.discard(None)
     return len(sources) >= need

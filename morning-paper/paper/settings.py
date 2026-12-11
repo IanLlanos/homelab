@@ -41,6 +41,9 @@ DEFAULTS = {
     "disabled_feeds": [],
     # Odds & Ends: On This Day, Picture of the Day, Word and Quote of the Day.
     "miscellany": True,
+    # This Weekend in Dallas (Thursday to Sunday, when you're home): events from
+    # the CultureMap Dallas and Dallas Observer things-to-do guides.
+    "weekend_guide": True,
     # The Plex Theatre listings. Each needs its API key (Settings > General in
     # Sonarr and Radarr). Leave a key empty to leave that half out.
     "sonarr": {"url": "http://host.docker.internal:8989", "api_key": ""},

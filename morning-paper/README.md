@@ -18,6 +18,9 @@ One Python container (`python:3.12-slim`, about 100 MB of RAM, capped at 256 MB)
 - **Puzzles & Pastimes** (`paper/puzzles.py`): a 5x5 mini crossword built each day from `paper/puzzle_data/crossword_words.txt` (original clues, same puzzle on a rebuild) and two trivia questions from the [Open Trivia Database](https://opentdb.com/) (CC BY-SA 4.0), each in its own random category, medium or hard, with a built-in question bank if it's down. Answers stay hidden: Check and Reveal buttons on the crossword, and the trivia answer shows after you pick. Yesterday's answers print at the bottom of the section. Progress is saved on each device. The EPUB gets the clues with answers at the end of the chapter.
 - **Odds & Ends** (`paper/extras.py`): the Picture of the Day and "From Our Archives" (On This Day) from Wikipedia's featured feed, the Word of the Day from Wiktionary and the Quote of the Day from Wikiquote. When those can't be reached, the word and quote come from `paper/puzzle_data/miscellany.json`. Set `miscellany` to `false` to leave the page out.
 - **Amusements (the Plex Theatre):** what's newly arrived and coming soon, from the Sonarr and Radarr calendars, set as vintage theatre ads. Needs `sonarr.api_key` and/or `radarr.api_key` (Settings > General in each app); without them the page is left out. Test with `docker exec morning-paper python -m paper extras`.
+- **This Weekend in Dallas** (`paper/weekend.py`): Thursday to Sunday, while you're home, the week's things-to-do guides from CultureMap Dallas and the Dallas Observer are read and their events listed by day, with links. Set `weekend_guide` to `false` to leave it out.
+- **Also reported by:** when several outlets run the same story, it's printed once and the others are listed under it (with links on the story page). Matching is cautious: headlines that differ in a place or name ("shooting in Deep Ellum" / "in Oak Cliff") stay separate.
+- **The lead story** is the national story with a photo that the most outlets carried. Podcast episodes and radio segments never lead.
 - **Masthead dress:** seasonal ornaments beside the motto ribbon (snowflakes, holly, flowers, sun, leaves, pumpkins), and on holidays a greeting on the ribbon. An "EXTRA!" banner tops the lead when four or more outlets carry the story.
 - **Weather Almanac:** sunrise, sunset and the moon's phase (worked out locally). In Day Edition the paper itself looks damp under rain, cool under snow and crisp in sunshine.
 - **Page turns:** opening a story peels the page from the corner. On the front page, swipe left or right (or use the arrow keys) to turn from section to section; on a story page, swipe right to go back. The first look at each day's paper unrolls it onto the desk.
@@ -150,6 +153,7 @@ twistflix.ddns.net:8443 {
 | `disabled_feeds` | `[]` | Outlet names to leave out, e.g. `["Hacker News"]` |
 | `email` | off | The email edition, see above. `smtp_host`/`smtp_port` default to Gmail (`smtp.gmail.com`, 587); `from` defaults to `username`. |
 | `miscellany` | `true` | The Odds & Ends page |
+| `weekend_guide` | `true` | This Weekend in Dallas, Thursday to Sunday at home |
 | `sonarr`, `radarr` | `{"url": "http://host.docker.internal:8989" / ":7878", "api_key": ""}` | The Plex Theatre listings |
 | `public_url` | `https://twistflix.ddns.net:8443` | Where links in the email point |
 | `extra_feeds` | `[]` | More feeds: `{"section": "tech", "name": "Example", "kind": "rss", "url": "https://..."}` |
