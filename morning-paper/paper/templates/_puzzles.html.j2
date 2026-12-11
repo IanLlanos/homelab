@@ -1,10 +1,11 @@
 {# Puzzles & Pastimes: the daily mini crossword and a trivia question.
    Answers stay hidden until you ask; yesterday's are printed at the bottom. #}
-{% macro section(issue) %}
+{% macro section(issue, folio=none) %}
 {% set pz = issue.puzzles or {} %}
 {% set yd = issue.yesterday_puzzles or {} %}
 <section class="section section-puzzles" id="puzzles">
-  <h2 class="section-head"><span><span class="orn">✦</span> Puzzles &amp; Pastimes <span class="orn">✦</span></span></h2>
+  {% if folio %}{{ folio(issue, "Puzzles & Pastimes") }}{% endif %}
+  <h2 class="section-head"><span class="sh">Puzzles &amp; Pastimes</span></h2>
   <div class="pz-cols">
     {% if pz.crossword %}{% set cw = pz.crossword %}
     <div class="pz-cross" data-date="{{ issue.date }}">

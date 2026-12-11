@@ -1,0 +1,35 @@
+{# Woodcut-style weather pictures, drawn in the ink colour so Night Edition works too. #}
+{% macro cloud(y=0) %}
+<g transform="translate(0 {{ y }})">
+  <path class="wxi-fill" d="M11 34h25a7 7 0 0 0 .6-14 9.5 9.5 0 0 0-18-2.4A7.5 7.5 0 0 0 11 34z"/>
+  <path d="M15 29.5h17M18 31.8h12M21 27.2h13" class="wxi-hatch"/>
+</g>
+{% endmacro %}
+
+{% macro sun(cx=24, cy=24, r=8.5, face=true) %}
+<g class="wxi-sun">
+  {% for i in range(16) %}{% set a = i * 22.5 %}
+  <path d="M{{ cx }} {{ cy - r - 2.5 }}{% if i % 2 %}l0 -6{% else %}q-1.4 -1.8 0 -3.5t0 -3.5{% endif %}" transform="rotate({{ a }} {{ cx }} {{ cy }})"/>
+  {% endfor %}
+  <circle class="wxi-fill" cx="{{ cx }}" cy="{{ cy }}" r="{{ r }}"/>
+  {% if face %}
+  <circle class="wxi-dot" cx="{{ cx - 3 }}" cy="{{ cy - 1.6 }}" r="1"/><circle class="wxi-dot" cx="{{ cx + 3 }}" cy="{{ cy - 1.6 }}" r="1"/>
+  <path d="M{{ cx - 3.6 }} {{ cy + 2.4 }}q3.6 3 7.2 0"/>
+  {% endif %}
+</g>
+{% endmacro %}
+
+{% macro wx(conditions, cls="") %}
+{% set k = conditions|wxicon %}
+<svg class="wxi wxi-{{ k }} {{ cls }}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+{% if k == "sun" %}{{ sun() }}
+{% elif k == "partly" %}{{ sun(31, 17, 6.5, false) }}{{ cloud(4) }}
+{% elif k == "cloud" %}<path class="wxi-fill" d="M27 22h14a5 5 0 0 0 0-10 7 7 0 0 0-13-1 5 5 0 0 0-1 11z"/>{{ cloud(3) }}
+{% elif k == "rain" %}{{ cloud(-5) }}<path d="M16 35l-3 7M23 35l-3 7M30 35l-3 7M37 35l-3 7"/>
+{% elif k == "storm" %}{{ cloud(-5) }}<path class="wxi-bolt" d="M25 31l-5 8h5l-3 7 8-10h-5l3-5z"/><path d="M15 35l-2.5 6M36 35l-2.5 6"/>
+{% elif k == "snow" %}{{ cloud(-5) }}{% for x, y in [(16, 37), (24, 41), (32, 37), (20, 45), (28, 45)] %}<path d="M{{ x - 2.2 }} {{ y }}h4.4M{{ x }} {{ y - 2.2 }}v4.4M{{ x - 1.6 }} {{ y - 1.6 }}l3.2 3.2M{{ x + 1.6 }} {{ y - 1.6 }}l-3.2 3.2"/>{% endfor %}
+{% elif k == "fog" %}{{ cloud(-6) }}<path d="M8 34q4-2 8 0t8 0 8 0 8 0M10 39q4-2 8 0t8 0 8 0 8 0M14 44q4-2 8 0t8 0 8 0"/>
+{% elif k == "wind" %}<path d="M6 18h24a5 5 0 1 0-5-5M6 26h32a5 5 0 1 1-5 5M10 34h16a4 4 0 1 1-4 4"/>
+{% endif %}
+</svg>
+{% endmacro %}

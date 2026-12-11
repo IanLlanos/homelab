@@ -1,8 +1,9 @@
+{% import "_icons.html.j2" as ic %}
 {% macro ear(box, side) %}
 <div class="ear ear-{{ side }}">
   <div class="ear-label">Weather · {{ box.name }}</div>
   {% if box.ok and box.high is defined %}
-    <div class="ear-temp">{{ box.high }}°<span class="ear-low"> / {{ box.low }}°</span></div>
+    <div class="ear-row">{{ ic.wx(box.today) }}<div class="ear-temp">{{ box.high }}°<span class="ear-low"> / {{ box.low }}°</span></div></div>
     <div class="ear-cond">{{ box.today }}{% if box.rain %}, {{ box.rain }}% rain{% endif %}</div>
   {% elif box.ok %}
     <div class="ear-cond">{{ box.forecast|truncate(70) }}</div>
@@ -21,13 +22,13 @@
     {% for a in box.alerts %}<p class="wx-alert">{{ a.event }}</p>{% endfor %}
   {% endif %}
   {% if box.ok and box.now is defined %}
-    <p class="wx-now"><span class="wx-big">{{ box.now }}°</span> {{ box.conditions }}, feels like {{ box.feels }}°. Wind {{ box.wind }} mph, humidity {{ box.humidity }}%.</p>
+    <p class="wx-now">{{ ic.wx(box.conditions, "wxi-lg") }}<span class="wx-big">{{ box.now }}°</span> {{ box.conditions }}, feels like {{ box.feels }}°. Wind {{ box.wind }} mph, humidity {{ box.humidity }}%.</p>
   {% endif %}
   {% if box.forecast %}<p class="wx-text">{{ box.forecast }}</p>{% endif %}
   {% if box.days %}
   <table class="wx-days">
     {% for d in box.days %}
-    <tr><th>{{ d.date|weekday }}</th><td>{{ d.conditions }}</td><td class="num">{{ d.high }}° / {{ d.low }}°</td><td class="num">{{ d.rain }}%</td></tr>
+    <tr><th>{{ d.date|weekday }}</th><td>{{ ic.wx(d.conditions, "wxi-sm") }}{{ d.conditions }}</td><td class="num">{{ d.high }}° / {{ d.low }}°</td><td class="num">{{ d.rain }}%</td></tr>
     {% endfor %}
   </table>
   {% endif %}
