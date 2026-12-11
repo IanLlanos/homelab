@@ -438,6 +438,16 @@ class TestRoundThree(Base):
                          ("Friday", "Event number 0", "https://dallas.culturemap.com/e0"))
         self.assertTrue(got[2]["blurb"].startswith("A description of event 2"))
 
+    def test_sports_left_out(self):
+        game = self.item("Portland Trail Blazers 95 - Dallas Mavericks 129: Final score, recap", "Yahoo Sports",
+                         section="local")
+        bye = self.item("Big Picture: 5 Cowboys bye-week storylines", "Dallas Cowboys", section="local")
+        rangers = self.item("Texas Rangers investigate death of inmate in county jail", "KERA News", section="local")
+        for story in (game, bye):
+            self.assertTrue(news.is_sports(story))
+        self.assertFalse(news.is_sports(rangers))   # the state police, not the ball club
+        self.assertFalse(news.is_sports(self.item("Dallas council approves DART airport plan", "KERA News")))
+
     def test_site_pages_are_not_stories(self):
         for title in ("Submit an Event", "Contact Us", "Newsletters", "Advertise With Us"):
             self.assertTrue(news.JUNK_TITLE_RE.search(title), title)

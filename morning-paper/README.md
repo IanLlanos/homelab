@@ -154,6 +154,7 @@ twistflix.ddns.net:8443 {
 | `email` | off | The email edition, see above. `smtp_host`/`smtp_port` default to Gmail (`smtp.gmail.com`, 587); `from` defaults to `username`. |
 | `miscellany` | `true` | The Odds & Ends page |
 | `weekend_guide` | `true` | This Weekend in Dallas, Thursday to Sunday at home |
+| `skip_sports` | `true` | Leave out sports stories (games, teams, sports outlets) |
 | `sonarr`, `radarr` | `{"url": "http://host.docker.internal:8989" / ":7878", "api_key": ""}` | The Plex Theatre listings |
 | `public_url` | `https://twistflix.ddns.net:8443` | Where links in the email point |
 | `extra_feeds` | `[]` | More feeds: `{"section": "tech", "name": "Example", "kind": "rss", "url": "https://..."}` |

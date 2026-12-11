@@ -78,6 +78,19 @@ AUDIO_RE = re.compile(
     r"|\b(?:npr|pbs)'s (?:morning edition|all things considered|weekend edition)\b", re.I)
 AUDIO_LINK_RE = re.compile(r"/(?:podcast|podcasts|audio|radio|listen|programs)/|[?&]ft=nprml|/sections/(?:podcasts|programs)", re.I)
 ALSO_MAX = 6
+# Game coverage, by request: no Mavericks, Cowboys or other sports stories.
+SPORTS_SOURCE_RE = re.compile(
+    r"sports?\b|espn|\b(?:nba|nfl|mlb|nhl|mls|wnba)(?:\.com)?\b|moneyball|hoops journal|blogging the boys"
+    r"|inside the star|lone star ball|defending big d|clutchpoints|fansided|bleacher report|the athletic"
+    r"|247sports|\bon3\b|\brivals\b|pro football|dallas cowboys|dallas mavericks|dallas stars|texas rangers baseball", re.I)
+SPORTS_TEXT_RE = re.compile(
+    r"\b(?:mavericks|mavs|cowboys|dallas stars|fc dallas|dallas wings|texas rangers (?:pitcher|manager|baseball|game)"
+    r"|nba|nfl|mlb|nhl|mls|wnba|super bowl|world series|stanley cup|march madness|college football playoff"
+    r"|quarterback|touchdowns?|box score|final score|game recap|game summary|playoffs?|preseason|bye[- ]week"
+    r"|head coach|(?:offensive|defensive) coordinator|trade deadline|free agen(?:t|cy)|spring training|bowl game"
+    r"|horned frogs|longhorns|aggies|mustangs football|big 12|sec championship|innings?|home runs?|slam dunk"
+    r"|point guard|wide receiver|running back|linebacker|power play)\b", re.I)
+SPORTS_LINK_RE = re.compile(r"/(?:sports?|nba|nfl|mlb|nhl|mls|wnba|college-sports|high-school-sports)/", re.I)
 
 
 def clean_text(raw):
@@ -263,6 +276,13 @@ def fetch_feed(feed, cfg, since):
     return items
 
 
+def is_sports(story):
+    """Game coverage: from a sports outlet, under a sports link, or about teams and games."""
+    text = " ".join(filter(None, [story.get("title"), story.get("summary")]))
+    return bool(SPORTS_SOURCE_RE.search(story.get("source") or "") or SPORTS_LINK_RE.search(story.get("link") or "")
+                or SPORTS_TEXT_RE.search(text))
+
+
 def is_audio(story):
     """A podcast episode or radio segment rather than a written story."""
     text = " ".join(filter(None, [story.get("title"), story.get("summary")]))
@@ -350,6 +370,8 @@ def gather(feeds, cfg, now):
                 items.extend(fut.result())
             except Exception as exc:
                 errors.append(f"{feed['name']} ({feed['section']}): {exc}"[:240])
+    if cfg.get("skip_sports", True):
+        items = [i for i in items if not is_sports(i)]
     return items, errors
 
 
@@ -490,7 +512,8 @@ def add_full_text(chosen, cfg):
     # Google News links only show their real address once resolved: drop
     # event listings, videos and the like found that way.
     for key, lst in chosen.items():
-        chosen[key] = [s for s in lst if not SKIP_LINK_RE.search(s["link"])]
+        chosen[key] = [s for s in lst if not SKIP_LINK_RE.search(s["link"])
+                       and not (cfg.get("skip_sports", True) and SPORTS_LINK_RE.search(s["link"]))]
     stories = [s for lst in chosen.values() for s in lst]
     if not cfg["full_text"]:
         return []
