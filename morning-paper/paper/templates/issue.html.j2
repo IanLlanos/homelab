@@ -12,12 +12,10 @@
     if (!still && localStorage.getItem("paperUnfolded") !== "{{ issue.date }}") {
       localStorage.setItem("paperUnfolded", "{{ issue.date }}");
       var root = document.documentElement;
-      var intro = "roll";
-      try { if (localStorage.getItem("paperIntro") === "drop") { intro = "drop"; } } catch (e) {}
-      root.className += " unfold intro-is-" + intro;
+      root.className += " unfold";
       var done = function () { root.classList.remove("unfold"); };
       document.addEventListener("animationend", function (e) {
-        if (e.animationName === "paper-unroll" || e.animationName === "paper-drop") { done(); }
+        if (e.animationName === "paper-unroll") { done(); }
       });
       /* Wait for the type to arrive so the masthead doesn't change face mid-way. */
       var go = function () { root.classList.add("unfold-go"); setTimeout(done, 2500); };
