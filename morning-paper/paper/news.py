@@ -31,7 +31,9 @@ BROWSER_HEADERS = {
 PAYWALLED = {"The New York Times", "The Washington Post", "The Wall Street Journal",
              "The Dallas Morning News", "Bloomberg", "Bloomberg.com", "Financial Times"}
 SKIP_LINK_RE = re.compile(r"/(video|videos|podcast|podcasts|live|event|events|calendar|tickets|hub|topic|topics|tag|tags"
-                          r"|gallery|galleries|photo-gallery|photos|projects)/|sponsored|[/?&]page[/=]\d+", re.I)
+                          r"|gallery|galleries|photo-gallery|photos|projects)/|sponsored|[/?&]page[/=]\d+"
+                          r"|/(?:submit|submit-[a-z-]+|contact|contact-us|advertise|advertising|newsletters?|subscribe"
+                          r"|about|about-us|privacy|privacy-policy|terms|terms-of-use|careers|jobs)/?(?:[?#]|$)", re.I)
 # Live blogs and game trackers have no article text to reprint.
 LIVE_TITLE_RE = re.compile(r"\blive (?:game )?(?:updates|blog|coverage|scores?)\b|play-by-play|how to watch"
                            r"|photos of the (?:day|week)|^in photos\b|photo gallery"
@@ -41,7 +43,11 @@ LIVE_TITLE_RE = re.compile(r"\blive (?:game )?(?:updates|blog|coverage|scores?)\
 LOGO_IMG_RE = re.compile(r"logo|placeholder|fallback|default[-_]?(?:image|share|og|thumb)|site[-_]?image", re.I)
 # Not real stories: listing pages ("Page 4") and posts left in a CMS as tests.
 JUNK_TITLE_RE = re.compile(r"^\s*(?i:page\s*\d+|untitled|home(?:page)?)\s*$|^\s*TEST\b|^\s*(?i:test)\s*[-\u2013\u2014:|]"
-                           r"|^\s*[-\u2013\u2014|]")
+                           r"|^\s*[-\u2013\u2014|]"
+                           # Site pages that Google News sometimes lists as stories.
+                           r"|^\s*(?i:submit (?:an?|your) (?:event|tip|story|letter|photo)s?|contact us|advertise(?: with us)?"
+                           r"|subscribe|newsletters?|about us|privacy policy|terms of (?:use|service)|events calendar"
+                           r"|calendar|careers|jobs)\s*$")
 # Donation banners, newsletter pitches and audio-player labels that article
 # extraction sometimes keeps as the first paragraph.
 BOILER_RE = re.compile(

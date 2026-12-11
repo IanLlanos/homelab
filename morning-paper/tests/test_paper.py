@@ -429,6 +429,21 @@ class TestRoundThree(Base):
                                                           "Deep Ellum Holiday Art Market"])
         self.assertIsNone(obs[0]["day"])
         self.assertEqual(weekend.parse_guide("<html><body><p>Nothing here</p></body></html>", "x"), [])
+        # Name and description in one paragraph, split by a line break.
+        one = ("<html><body><div><p><strong>Friday, December 11</strong></p>" + "".join(
+            f'<p><strong><a href="/e{i}">Event number {i}</a></strong><br>A description of event {i} that is long enough.</p>'
+            for i in range(3)) + "</div></body></html>")
+        got = weekend.parse_guide(one, "https://dallas.culturemap.com/x")
+        self.assertEqual([(e["day"], e["title"], e["link"]) for e in got][0],
+                         ("Friday", "Event number 0", "https://dallas.culturemap.com/e0"))
+        self.assertTrue(got[2]["blurb"].startswith("A description of event 2"))
+
+    def test_site_pages_are_not_stories(self):
+        for title in ("Submit an Event", "Contact Us", "Newsletters", "Advertise With Us"):
+            self.assertTrue(news.JUNK_TITLE_RE.search(title), title)
+        self.assertFalse(news.JUNK_TITLE_RE.search("Dallas council submits budget for vote"))
+        self.assertTrue(news.SKIP_LINK_RE.search("https://www.dallasobserver.com/submit-event/"))
+        self.assertFalse(news.SKIP_LINK_RE.search("https://www.dallasobserver.com/news/about-the-race-12345"))
 
     def test_weekend_guide(self):
         now = datetime.now(self.cfg["tz"])

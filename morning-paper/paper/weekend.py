@@ -49,6 +49,18 @@ def _bold_text(el):
     return " ".join(_text(b) for b in el.iter("strong", "b"))
 
 
+def _lead_bold(el):
+    """The bold words a paragraph opens with, if it opens with bold."""
+    if (el.text or "").strip() or not len(el):
+        return ""
+    first = el[0]
+    if first.tag in ("strong", "b") or (first.tag == "a" and first.find(".//strong") is not None
+                                        or first.tag == "a" and first.find(".//b") is not None):
+        bold = _text(first)
+        return bold if 4 <= len(bold) <= 140 else ""
+    return ""
+
+
 def _body(root):
     """The element holding the article: the one with the most paragraphs of its own."""
     best, most = root, 0
@@ -85,6 +97,15 @@ def parse_guide(doc, url):
             a = el.find(".//a[@href]")
             cur = {"day": day, "title": NUMBER_RE.sub("", text).strip(" :–—-"),
                    "link": urljoin(url, a.get("href")) if a is not None else url, "blurb": "", "details": ""}
+            events.append(cur)
+            continue
+        lead = _lead_bold(el)
+        if lead and len(text) - len(lead) >= 25 and not NOT_EVENT_RE.search(lead) and not DAY_RE.match(lead):
+            # "<p><strong>Event name</strong><br>What it is...</p>" in one paragraph
+            a = el.find(".//a[@href]")
+            cur = {"day": day, "title": NUMBER_RE.sub("", lead).strip(" :–—-"),
+                   "link": urljoin(url, a.get("href")) if a is not None else url,
+                   "blurb": news.shorten(text[len(lead):].strip(" :–—-|"), 42), "details": ""}
             events.append(cur)
             continue
         if cur is None or len(text) < 25 or news.BOILER_RE.search(text):
