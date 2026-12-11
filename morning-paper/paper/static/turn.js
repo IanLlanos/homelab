@@ -93,6 +93,72 @@
     root.animate(flap, Object.assign({ pseudoElement: "::view-transition-image-pair(paper-flap)" }, opts));
   }
 
+  /* Swipe (or the arrow keys) to turn from one section of the front page to
+     the next with the same peel; on a story page, swipe right to go back. */
+  function pages() {
+    return Array.prototype.slice.call(document.querySelectorAll(".page > header.masthead, .page .section"));
+  }
+
+  function current(list) {
+    var y = window.scrollY + 90, at = 0;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].getBoundingClientRect().top + window.scrollY <= y) { at = i; }
+    }
+    return at;
+  }
+
+  function turnTo(forward) {
+    var root = document.documentElement;
+    if (root.classList.contains("inside")) {
+      if (!forward) {
+        var back = document.querySelector(".story-nav a");
+        if (back) { window.location.href = back.href; }
+      }
+      return;
+    }
+    var list = pages();
+    if (!list.length) { return; }
+    var i = current(list) + (forward ? 1 : -1);
+    if (i < 0 || i >= list.length) { return; }
+    var top = i === 0 ? 0 : Math.max(0, list[i].getBoundingClientRect().top + window.scrollY - 6);
+    var go = function () { window.scrollTo(0, top); };
+    if (!document.startViewTransition || still()) { go(); return; }
+    root.classList.add(forward ? "vt-swipe-fwd" : "vt-swipe-back");
+    var t = document.startViewTransition(go);
+    var clean = function () { root.classList.remove("vt-swipe-fwd", "vt-swipe-back"); };
+    t.ready.then(function () { peel(!forward); }, clean);
+    t.finished.then(clean, clean);
+  }
+
+  var start = null;
+  document.addEventListener("touchstart", function (e) {
+    start = null;
+    if (e.touches.length !== 1) { return; }
+    var t = e.touches[0];
+    var el = e.target;
+    /* Leave the screen edges to the browser's own back gesture, and leave
+       the crossword, charts and form fields alone. */
+    if (t.clientX < 28 || t.clientX > window.innerWidth - 28) { return; }
+    if (el.closest && el.closest("input, textarea, select, button, .cw-grid, .hc, .wx-table, .theme-toggle")) { return; }
+    start = { x: t.clientX, y: t.clientY, at: Date.now() };
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (!start || !e.changedTouches.length) { return; }
+    var t = e.changedTouches[0];
+    var dx = t.clientX - start.x, dy = t.clientY - start.y, dt = Date.now() - start.at;
+    start = null;
+    if (dt > 700 || Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) { return; }
+    if (window.getSelection && String(window.getSelection())) { return; }
+    turnTo(dx < 0);
+  }, { passive: true });
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+    var tag = (e.target && e.target.tagName) || "";
+    if (/INPUT|TEXTAREA|SELECT/.test(tag) || (e.target && e.target.isContentEditable)) { return; }
+    if (e.key === "ArrowRight") { turnTo(true); }
+    else if (e.key === "ArrowLeft") { turnTo(false); }
+  });
+
   window.addEventListener("pagereveal", function (e) {
     if (!e.viewTransition) { return; }
     if (still()) { e.viewTransition.skipTransition(); return; }

@@ -22,6 +22,8 @@
     "password": "<16_CHARACTER_GMAIL_APP_PASSWORD>",
     "to": ["<WHERE_TO_SEND_IT>"]
   },
+  "sonarr": {"url": "http://host.docker.internal:8989", "api_key": "<SONARR_API_KEY>"},
+  "radarr": {"url": "http://host.docker.internal:7878", "api_key": "<RADARR_API_KEY>"},
   "disabled_feeds": [],
   "extra_feeds": []
 }

@@ -16,10 +16,10 @@ os.environ["PAPER_DATA"] = str(TMP / "data")
 os.environ["PAPER_CONFIG"] = str(TMP / "config.json")
 (TMP / "config.json").write_text(json.dumps({"token": "secret-token", "port": 18790}))
 
-from paper import auth, build, location, mailer, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
+from paper import auth, build, extras, location, mailer, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
 from tests import fakes  # noqa: E402
 
-MODULES = (news, weather, location, puzzles)
+MODULES = (news, weather, location, puzzles, extras)
 
 
 class Base(unittest.TestCase):
@@ -281,6 +281,87 @@ class TestWeatherIcons(unittest.TestCase):
                  "Snow likely": "snow", "Patchy Fog": "fog", "Breezy": "wind", "": "sun", None: "sun"}
         for text, key in cases.items():
             self.assertEqual(wx_icon(text), key, text)
+
+
+class TestExtras(Base):
+    def test_miscellany_from_the_feeds(self):
+        from datetime import date
+        m = extras.miscellany(date.today(), self.cfg)
+        self.assertEqual([e["year"] for e in m["onthisday"]], [1792, 1901, 1936, 1946, 2001])
+        self.assertTrue(m["picture"]["src"].endswith("national-1.jpg"))
+        self.assertEqual(m["picture"]["title"], "Lighthouse at dusk")
+        self.assertEqual(m["word"]["word"], "quidnunc")
+        self.assertEqual(m["word"]["pos"], "noun")
+        self.assertTrue(m["word"]["definition"].startswith("A person who always"))
+        self.assertEqual(m["quote"]["author"], "Lord Northcliffe")
+        self.assertTrue(m["quote"]["text"].startswith("News is what somebody"))
+
+    def test_miscellany_falls_back_to_the_bank(self):
+        from datetime import date
+        fakes.install(MODULES, fakes.make_get(fail=("wikipedia", "wiktionary", "wikiquote")))
+        m = extras.miscellany(date(2026, 12, 11), self.cfg)
+        self.assertEqual(m["onthisday"], [])
+        self.assertIsNone(m["picture"])
+        self.assertTrue(m["word"]["word"] and m["word"]["definition"])
+        self.assertTrue(m["quote"]["text"] and m["quote"]["author"])
+        self.assertEqual(m, extras.miscellany(date(2026, 12, 11), self.cfg))  # same bank pick all day
+
+    def test_parsers_reject_junk(self):
+        self.assertIsNone(extras.parse_word(""))
+        self.assertIsNone(extras.parse_quote("<p>No tildes here at all</p>"))
+
+    def test_theatre_needs_keys(self):
+        self.assertIsNone(extras.theatre(self.cfg))
+
+    def test_theatre_listings(self):
+        cfg = dict(self.cfg, sonarr=dict(self.cfg["sonarr"], api_key="k"), radarr=dict(self.cfg["radarr"], api_key="k"))
+        t = extras.theatre(cfg)
+        self.assertEqual(len(t["tv_new"]), 5)
+        self.assertEqual(len(t["tv_soon"]), 5)
+        self.assertEqual([f["title"] for f in t["film_new"]], ["The Silver Kite"])
+        self.assertEqual([f["title"] for f in t["film_soon"]], ["A Winter's Errand", "Night Train to Galveston", "The Orchard"])
+        self.assertTrue(t["tv_soon"][0]["poster"])
+        fakes.install(MODULES, fakes.make_get(fail=("host.docker.internal",)))
+        t = extras.theatre(cfg)
+        self.assertEqual(len(t["errors"]), 2)
+        self.assertFalse(t["tv_soon"] or t["film_soon"])
+
+    def test_moon(self):
+        full = extras.moon(datetime(2026, 12, 24, 1, 28, tzinfo=timezone.utc))
+        self.assertEqual(full["name"], "Full Moon")
+        self.assertGreater(full["lit"], .98)
+        new = extras.moon(datetime(2026, 12, 9, 0, 52, tzinfo=timezone.utc))
+        self.assertEqual(new["name"], "New Moon")
+        self.assertLess(new["lit"], .02)
+        self.assertIn("<svg", extras.moon_svg(full))
+
+    def test_season_and_holidays(self):
+        from datetime import date
+        self.assertEqual(extras.season(date(2026, 12, 25))["ornament"], "holly")
+        self.assertIn("Christmas", extras.season(date(2026, 12, 25))["greeting"])
+        self.assertEqual(extras.season(date(2026, 11, 26))["greeting"], "A Happy Thanksgiving to All")
+        self.assertIsNone(extras.season(date(2026, 11, 25))["greeting"])
+        self.assertEqual(extras.season(date(2026, 4, 2))["ornament"], "flower")
+        self.assertEqual(extras.season(date(2026, 7, 4))["ornament"], "firework")
+
+    def test_extra_needs_many_outlets(self):
+        lead = {"title": "Senate passes stopgap spending bill before shutdown deadline", "source": "NPR"}
+        others = [{"title": "Senate passes stopgap bill ahead of shutdown deadline", "source": src}
+                  for src in ("AP", "Politico", "Axios")]
+        issue = {"sections": [{"stories": [lead] + others}]}
+        self.assertTrue(extras.extra(lead, issue))
+        issue = {"sections": [{"stories": [lead] + others[:2]}]}
+        self.assertFalse(extras.extra(lead, issue))
+
+    def test_issue_page_has_the_new_pages(self):
+        cfg = dict(self.cfg, sonarr=dict(self.cfg["sonarr"], api_key="k"))
+        build.build(cfg, force=True)
+        day = build.issue_dates()[0].isoformat()
+        page = (build.issues_dir() / day / "index.html").read_text(encoding="utf-8")
+        for bit in ("Odds &amp; Ends", "From Our Archives", "quidnunc", "Lord Northcliffe", "The Plex Theatre",
+                    "Coming This Week", "class=\"sunmoon\"", "orn-svg", "/static/turn.js"):
+            self.assertIn(bit, page)
+        self.assertNotIn("Coming Attractions", page)  # Radarr has no key
 
 
 class TestPuzzles(Base):

@@ -16,6 +16,11 @@ One Python container (`python:3.12-slim`, about 100 MB of RAM, capped at 256 MB)
 - **Sources** (`paper/sources.py`): NPR, PBS News, AP, ProPublica, Politico, The 19th, The Guardian, Axios, Reuters, The Marshall Project, Ars Technica, The Verge, Wired, 404 Media, Hacker News. Literature: NPR Books, The Guardian Books, Literary Hub, Electric Literature and AP. Local: KERA, The Texas Tribune, Dallas Observer and CultureMap Dallas at home; Google News for your city when you're away. AP, Reuters and the local outlets have no usable RSS, so they come through Google News and are resolved back to the original article.
 - **Storage:** the `morning-paper_paper-data` named volume holds 30 days of issues (a few MB a day) and your last location. Photos are not downloaded; the iPad loads them from the news sites.
 - **Puzzles & Pastimes** (`paper/puzzles.py`): a 5x5 mini crossword built each day from `paper/puzzle_data/crossword_words.txt` (original clues, same puzzle on a rebuild) and two trivia questions from the [Open Trivia Database](https://opentdb.com/) (CC BY-SA 4.0), each in its own random category, medium or hard, with a built-in question bank if it's down. Answers stay hidden: Check and Reveal buttons on the crossword, and the trivia answer shows after you pick. Yesterday's answers print at the bottom of the section. Progress is saved on each device. The EPUB gets the clues with answers at the end of the chapter.
+- **Odds & Ends** (`paper/extras.py`): the Picture of the Day and "From Our Archives" (On This Day) from Wikipedia's featured feed, the Word of the Day from Wiktionary and the Quote of the Day from Wikiquote. When those can't be reached, the word and quote come from `paper/puzzle_data/miscellany.json`. Set `miscellany` to `false` to leave the page out.
+- **Amusements (the Plex Theatre):** what's newly arrived and coming soon, from the Sonarr and Radarr calendars, set as vintage theatre ads. Needs `sonarr.api_key` and/or `radarr.api_key` (Settings > General in each app); without them the page is left out. Test with `docker exec morning-paper python -m paper extras`.
+- **Masthead dress:** seasonal ornaments beside the motto ribbon (snowflakes, holly, flowers, sun, leaves, pumpkins), and on holidays a greeting on the ribbon. An "EXTRA!" banner tops the lead when four or more outlets carry the story.
+- **Weather Almanac:** sunrise, sunset and the moon's phase (worked out locally). In Day Edition the paper itself looks damp under rain, cool under snow and crisp in sunshine.
+- **Page turns:** opening a story peels the page from the corner. On the front page, swipe left or right (or use the arrow keys) to turn from section to section; on a story page, swipe right to go back. The first look at each day's paper unrolls it onto the desk.
 - **Night mode:** the round button in the top right switches between day and night. Each device remembers its choice.
 - **Styles:** add `?style=eink` to the URL for a black-and-white, no-photo, larger-type version (remembered on that device). `?style=color` switches back.
 
@@ -144,6 +149,8 @@ twistflix.ddns.net:8443 {
 | `stories` | politics 14, national 14, local 12, tech 14, long reads 7 | Stories per section |
 | `disabled_feeds` | `[]` | Outlet names to leave out, e.g. `["Hacker News"]` |
 | `email` | off | The email edition, see above. `smtp_host`/`smtp_port` default to Gmail (`smtp.gmail.com`, 587); `from` defaults to `username`. |
+| `miscellany` | `true` | The Odds & Ends page |
+| `sonarr`, `radarr` | `{"url": "http://host.docker.internal:8989" / ":7878", "api_key": ""}` | The Plex Theatre listings |
 | `public_url` | `https://twistflix.ddns.net:8443` | Where links in the email point |
 | `extra_feeds` | `[]` | More feeds: `{"section": "tech", "name": "Example", "kind": "rss", "url": "https://..."}` |
 

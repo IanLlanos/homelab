@@ -511,7 +511,8 @@ html.dark .fold::before { background: linear-gradient(to bottom, rgba(0,0,0,0), 
 .vt-flap { position: fixed; inset: 0; pointer-events: none; view-transition-name: paper-flap; }
 html:not(.vt-theme)::view-transition-old(root),
 html:not(.vt-theme)::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-html.inside:not(.vt-theme)::view-transition-old(root) { z-index: 1; }
+html.inside:not(.vt-theme)::view-transition-old(root), html.vt-swipe-fwd::view-transition-old(root) { z-index: 1; }
+html.vt-swipe-back::view-transition-old(root) { z-index: auto; }
 ::view-transition-group(paper-flap) { animation: none; filter: drop-shadow(-8px 6px 12px rgba(30, 20, 5, .38)); }
 ::view-transition-old(paper-flap), ::view-transition-new(paper-flap) { animation: none; opacity: 0; }
 ::view-transition-image-pair(paper-flap) { clip-path: polygon(0 0, 0 0, 0 0); }
@@ -571,3 +572,135 @@ html.eink .name a, html.eink .lead-head a { -webkit-mask-image: none; mask-image
 html.eink .lead .dropcap::first-letter { background: none; outline: none; border: 0; }
 html.eink .intro-roll { display: none !important; }
 html.eink::view-transition-group(*), html.eink::view-transition-old(*), html.eink::view-transition-new(*) { animation: none !important; }
+
+/* =====================================================================
+   Round two (Dec 2026): seasonal ornaments, EXTRA!, weather-aware paper,
+   sun and moon, Odds & Ends, and the Plex Theatre.
+   ===================================================================== */
+
+/* Seasonal and holiday ornaments either side of the ribbon */
+.motto { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.orn-svg { width: 30px; height: 30px; flex: none; fill: none; stroke: var(--ink); stroke-width: 1.3;
+  stroke-linecap: round; stroke-linejoin: round; margin-top: -4px; }
+.orn-svg .orn-fill { fill: var(--paper); }
+.orn-svg .orn-ink { fill: var(--ink); stroke: none; }
+.orn-right { transform: scaleX(-1); }
+.orn-holly .orn-ink, .orn-heart .orn-fill { fill: var(--accent); }
+.orn-heart .orn-fill { stroke: var(--accent); }
+.motto-holiday .rb-band { font-style: normal; font-variant: small-caps; letter-spacing: .08em; font-weight: 700; }
+@media (max-width: 600px) { .orn-svg { width: 22px; height: 22px; } .motto { gap: 4px; } }
+
+/* EXTRA! over the lead when everyone is carrying the story */
+.extra-banner {
+  display: flex; justify-content: center; gap: 1.2em; margin: 0 0 8px;
+  font: 900 clamp(18px, 2.6vw, 26px)/1 "Headline", Georgia, serif; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--accent);
+}
+.extra-banner span { display: inline-block; transform: rotate(-2deg); border: 2px solid var(--accent); padding: 4px 10px 3px; }
+.extra-banner span:nth-child(2) { transform: rotate(1.5deg); }
+
+/* Weather-aware paper (Day Edition only): damp and grey under rain, cool
+   under snow, a bit brighter and crisper in sunshine. */
+html:not(.dark):not(.eink) body.sky-rain, html:not(.dark):not(.eink) body.sky-storm { --paper: #ebe6d9; }
+html:not(.dark):not(.eink) body.sky-snow { --paper: #eef0ec; }
+html:not(.dark):not(.eink) body.sky-fog { --paper: #ece9e1; }
+html:not(.dark):not(.eink) body.sky-sun { --paper: #f7f1e1; }
+html:not(.dark):not(.eink) body.sky-rain .page, html:not(.dark):not(.eink) body.sky-storm .page {
+  background-image: var(--grain),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .32 0 0 0 .16 -.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+}
+
+/* Sun and moon in the Weather Almanac */
+.sunmoon { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 6px 0 4px; padding-top: 8px; border-top: 1px solid var(--hair); }
+.sm-item { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; }
+.sm-icon, .sm-item .moon { grid-row: 1 / 3; }
+.sm-icon { width: 44px; height: 30px; fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.sm-icon .wxi-fill { fill: var(--paper); }
+.sm-icon .sm-thin { stroke-width: .8; stroke-dasharray: 2 3; }
+.sm-label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); align-self: end; }
+.sm-time { font: 700 16px/1.1 "Headline", Georgia, serif; align-self: start; }
+.moon { width: 40px; height: 40px; }
+.moon .moon-dark path { stroke: var(--ink); stroke-width: 1; }
+.moon .moon-lit { fill: var(--paper); }
+.moon .moon-rim { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+html.dark .moon .moon-lit { fill: #e9e1cc; }
+
+/* Odds & Ends */
+.misc-top { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.misc-top.no-picture { grid-template-columns: minmax(0, 1fr); }
+.misc-top.no-picture .misc-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.potd { margin: 0; }
+.potd-frame { position: relative; border: 1px solid var(--rule); padding: 5px; box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--hair); }
+.potd-frame::after {
+  content: ""; position: absolute; inset: 5px; pointer-events: none;
+  background-image: radial-gradient(rgba(20, 16, 10, .55) 32%, transparent 36%);
+  background-size: 3px 3px; mix-blend-mode: multiply; opacity: .35;
+}
+.potd img { width: 100%; max-height: 520px; object-fit: cover; }
+.potd figcaption { font-size: 14.5px; line-height: 1.45; margin-top: 8px; }
+.misc-credit { display: block; font-size: 11.5px; letter-spacing: .04em; color: var(--muted); font-style: italic; margin-top: 4px; }
+.misc-credit a { border-bottom: 1px solid var(--hair); }
+.misc-side { display: grid; gap: 18px; }
+.misc-box { margin: 0; padding: 14px 16px 12px; border: 1px solid var(--rule); box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--hair); text-align: center; }
+.misc-head { margin: 0 0 6px; font: 700 12px/1.2 "Body", Georgia, serif; letter-spacing: .24em; text-transform: uppercase;
+  border-bottom: 1px solid var(--hair); padding-bottom: 5px; }
+.wotd-word { font: 400 clamp(30px, 3.6vw, 40px)/1.05 "Masthead", "Headline", Georgia, serif; margin: 8px 0 2px; }
+.wotd-pos { font-style: italic; color: var(--muted); margin: 0 0 6px; font-size: 14px; }
+.wotd-def { font-size: 16px; margin: 0; }
+.qotd-text { font: 700 italic clamp(18px, 2vw, 21px)/1.35 "Headline", Georgia, serif; margin: 6px 0 8px; text-wrap: balance; }
+.qotd-by { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+.archives { margin-top: 26px; }
+.archives-head { margin: 0; text-align: center; font: 400 clamp(26px, 3vw, 34px)/1.1 "Masthead", "Headline", Georgia, serif; }
+.archives-sub { text-align: center; font-style: italic; color: var(--muted); font-size: 14px; margin: 2px 0 14px; }
+.clippings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 4px 20px; align-items: start; }
+.clipping {
+  break-inside: avoid; -webkit-column-break-inside: avoid; position: relative; margin: 4px 2px 18px; padding: 12px 14px 18px;
+  background: color-mix(in srgb, #e9dcbc 55%, var(--paper)); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(60, 40, 10, .25), 0 6px 10px -6px rgba(60, 40, 10, .35);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 9px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 9px 100%;
+  font-size: 15px; line-height: 1.42;
+}
+.clip-0 { transform: rotate(-.7deg); }
+.clip-1 { transform: rotate(.6deg); }
+.clip-2 { transform: rotate(-.2deg); }
+.clipping p { margin: 0; }
+.clip-year { display: block; font: 900 22px/1 "Headline", Georgia, serif; margin-bottom: 4px; letter-spacing: .02em; }
+.clip-more { font-style: italic; font-size: 13px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+html.dark .clipping { background: color-mix(in srgb, #3a342a 60%, var(--paper)); box-shadow: 0 6px 10px -6px rgba(0, 0, 0, .8); }
+.archives .misc-credit { text-align: center; }
+
+/* The Plex Theatre: a page of vintage amusement advertisements */
+.theatre-bill { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; align-items: start; }
+.ad { position: relative; text-align: center; padding: 16px 16px 14px; border: 3px double var(--rule);
+  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--rule); }
+.ad::before, .ad::after { content: "✦"; position: absolute; top: 6px; font-size: 11px; color: var(--muted); }
+.ad::before { left: 10px; } .ad::after { right: 10px; }
+.ad-marquee { grid-column: 1 / -1; padding: 18px 16px 16px; background-image: repeating-linear-gradient(90deg, transparent 0 10px, color-mix(in srgb, var(--ink) 5%, transparent) 10px 11px); }
+.ad-kicker { margin: 0; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; }
+.ad-house { margin: 6px 0 4px; font: 900 clamp(34px, 5.4vw, 62px)/1 "Headline", Georgia, serif; text-transform: uppercase; letter-spacing: .05em;
+  text-shadow: 2px 2px 0 var(--paper), 3px 3px 0 var(--hair); }
+.ad-tag { margin: 4px 0 0; font-style: italic; font-size: 14px; color: var(--muted); }
+.ad-title { margin: 4px 0 0; font: 900 clamp(24px, 3vw, 30px)/1 "Headline", Georgia, serif; letter-spacing: .1em; text-transform: uppercase; }
+.ad-sub { margin: 4px 0 10px; font-style: italic; font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--hair); padding-bottom: 8px; }
+.ad-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; }
+.ad-list li { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; }
+.ad-list li:not(:has(img)) { grid-template-columns: 1fr; text-align: center; }
+.ad-poster { grid-row: 1 / 3; width: 48px; aspect-ratio: 2 / 3; object-fit: cover; border: 1px solid var(--rule); }
+.gray-photos .ad-poster { filter: grayscale(1) contrast(1.15) sepia(.25); }
+.ad-name { display: block; font: 700 18px/1.15 "Headline", Georgia, serif; text-transform: uppercase; letter-spacing: .03em; }
+.ad-meta { display: block; font-size: 13.5px; font-style: italic; color: var(--muted); line-height: 1.3; }
+.ad-star { margin: 10px 0 0; font: 700 13px/1 "Body", Georgia, serif; letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
+.ad-times { width: 100%; border-collapse: collapse; text-align: left; }
+.ad-times th { font: 400 12px/1.25 "Body", Georgia, serif; letter-spacing: .08em; text-transform: uppercase; vertical-align: top;
+  padding: 6px 10px 6px 0; white-space: nowrap; border-top: 1px dotted var(--hair); }
+.ad-times td { padding: 5px 0; border-top: 1px dotted var(--hair); }
+.ad-times tr:first-child th, .ad-times tr:first-child td { border-top: 0; }
+.ad-times .ad-name { font-size: 16px; }
+
+@media (max-width: 760px) { .misc-top { grid-template-columns: minmax(0, 1fr); } }
+
+html.eink .clipping { background: none; box-shadow: none; -webkit-mask: none; mask: none; border-top: 1px solid #000; transform: none; }
+html.eink .potd { display: none; }
+html.eink .extra-banner { color: #000; } html.eink .extra-banner span { border-color: #000; }

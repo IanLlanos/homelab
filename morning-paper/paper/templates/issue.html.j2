@@ -1,6 +1,8 @@
 {% extends "base.html.j2" %}
 {% import "_weather.html.j2" as wx %}
 {% import "_puzzles.html.j2" as pz %}
+{% import "_miscellany.html.j2" as misc with context %}
+{% block bodyclass %} sky-{{ (issue.weather[0].today if issue.weather and issue.weather[0].today else "")|wxicon }}{% endblock %}
 {% block kind %}front{% endblock %}
 {% block head %}
 <script>
@@ -52,12 +54,14 @@
       </div>
     {% endif %}
   </div>
+  {% set dress = season(issue.date) %}
   {% include "_ribbon.html.j2" %}
   <div class="established">Established {{ issue.date[:4]|int|roman }} · Printed Daily at {{ cfg.build_time|hm12 }} · Weather, Politics, the Nation &amp; the Sciences</div>
 </header>
 
 {% if lead %}
 <article class="lead">
+  {% if extra %}<p class="extra-banner"><span>Extra!</span><span>Extra!</span><span>Extra!</span></p>{% endif %}
   <h2 class="lead-head"><a href="/issue/{{ issue.date }}/story-{{ lead.id }}.html">{{ lead.title }}</a></h2>
   <div class="lead-body{% if lead.image %} has-photo{% endif %}">
     {% if lead.image %}
@@ -104,13 +108,16 @@
 </section>
 {% endfor %}
 
+{{ misc.section(issue, folio) }}
+{{ misc.theatre(issue, folio) }}
+
 {% if issue.puzzles %}{{ pz.section(issue, folio) }}{% endif %}
 
 <section class="section section-weather" id="weather">
   {{ folio(issue, "The Weather") }}
   <h2 class="section-head"><span class="sh">The Weather Almanac</span></h2>
   <div class="wx-grid">
-    {% for box in issue.weather %}{{ wx.detail(box) }}{% endfor %}
+    {% for box in issue.weather %}{{ wx.detail(box, issue.date if loop.first else none) }}{% endfor %}
   </div>
 </section>
 

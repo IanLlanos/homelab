@@ -1,11 +1,11 @@
-"""python -m paper [serve | build [--force] [--date YYYY-MM-DD] | email [--date] [--to ADDR] [--save FILE] | password | location LAT LON | health]"""
+"""python -m paper [serve | build [--force] [--date YYYY-MM-DD] | email [--date] [--to ADDR] [--save FILE] | password | location LAT LON | extras | health]"""
 import argparse
 import json
 import logging
 import sys
 from datetime import date, datetime
 
-from . import auth, build, location, mailer, scheduler, server, settings
+from . import auth, build, extras, location, mailer, scheduler, server, settings
 
 
 def main(argv=None):
@@ -19,6 +19,7 @@ def main(argv=None):
     loc.add_argument("lat", type=float)
     loc.add_argument("lon", type=float)
     sub.add_parser("health", help="exit 0 when the expected issue exists")
+    sub.add_parser("extras", help="fetch and print today's Odds & Ends and Plex Theatre listings (a test)")
     m = sub.add_parser("email", help="send the email edition now (a test send)")
     m.add_argument("--date", help="issue date, default today")
     m.add_argument("--to", action="append", help="send only to this address (repeatable)")
@@ -66,6 +67,10 @@ def main(argv=None):
     elif cmd == "location":
         place = location.save(args.lat, args.lon, cfg)
         print(json.dumps(place, indent=2))
+    elif cmd == "extras":
+        now = datetime.now(cfg["tz"])
+        out = {"miscellany": extras.miscellany(now.date(), cfg), "theatre": extras.theatre(cfg, now)}
+        print(json.dumps(out, indent=2, ensure_ascii=False))
     elif cmd == "health":
         dates = build.issue_dates()
         ok = bool(dates) and dates[0] >= scheduler.expected_date(cfg)

@@ -13,7 +13,7 @@
 </div>
 {% endmacro %}
 
-{% macro detail(box) %}
+{% macro detail(box, day=none) %}
 <div class="wx">
   <h3 class="wx-name">{{ box.name }}</h3>
   <div class="wx-cols">
@@ -32,7 +32,26 @@
     {% endfor %}
   </table>
   {% endif %}
-  {% if box.sunrise %}<p class="wx-sun">Sunrise {{ box.sunrise|hm12 }} · Sunset {{ box.sunset|hm12 }}</p>{% endif %}
+  {% if box.sunrise or day %}
+  <div class="sunmoon">
+    {% if box.sunrise %}
+    <div class="sm-item">
+      <svg class="sm-icon" viewBox="0 0 48 32" aria-hidden="true"><path d="M4 26h40"/><path class="wxi-fill" d="M14 26a10 10 0 0 1 20 0z"/>{% for a in [-60, -30, 0, 30, 60] %}<path d="M24 13.5v-4" transform="rotate({{ a }} 24 26)"/>{% endfor %}<path d="M24 8l-2.5 2.6M24 8l2.5 2.6M24 8v-6" transform="translate(0 0)"/><path d="M10 30h28" class="sm-thin"/></svg>
+      <span class="sm-label">Sunrise</span><span class="sm-time">{{ box.sunrise|hm12 }}</span>
+    </div>
+    <div class="sm-item">
+      <svg class="sm-icon" viewBox="0 0 48 32" aria-hidden="true"><path d="M4 26h40"/><path class="wxi-fill" d="M14 26a10 10 0 0 1 20 0z"/>{% for a in [-60, -30, 0, 30, 60] %}<path d="M24 13.5v-4" transform="rotate({{ a }} 24 26)"/>{% endfor %}<path d="M24 2v6M24 8l-2.5-2.6M24 8l2.5-2.6"/><path d="M10 30h28" class="sm-thin"/></svg>
+      <span class="sm-label">Sunset</span><span class="sm-time">{{ box.sunset|hm12 }}</span>
+    </div>
+    {% endif %}
+    {% if day %}{% set mn = moon(day) %}
+    <div class="sm-item sm-moon">
+      {{ moon_svg(mn, 40) }}
+      <span class="sm-label">{{ mn.name }}</span><span class="sm-time">{% if mn.name == "Full Moon" %}{{ (mn.lit * 100)|round|int }}% lit{% else %}Full {{ mn.next_full|isotime|showtime(false) }}{% endif %}</span>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
   {% if not box.ok %}<p class="wx-text">The forecast could not be fetched this morning.</p>{% endif %}
   </div>
   {% if box.hours %}
