@@ -7,9 +7,22 @@
 /* The first look at each day's paper unfolds it; later visits do not. */
 (function () {
   try {
-    if (localStorage.getItem("paperUnfolded") !== "{{ issue.date }}") {
+    var still = document.documentElement.className.indexOf("eink") >= 0 ||
+      (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (!still && localStorage.getItem("paperUnfolded") !== "{{ issue.date }}") {
       localStorage.setItem("paperUnfolded", "{{ issue.date }}");
-      document.documentElement.className += " unfold";
+      var root = document.documentElement;
+      root.className += " unfold";
+      var done = function () { root.classList.remove("unfold"); };
+      document.addEventListener("animationend", function (e) {
+        if (e.animationName === "paper-open") { done(); }
+      });
+      /* Wait for the type to arrive so the masthead doesn't change face mid-unfold. */
+      var go = function () { root.classList.add("unfold-go"); setTimeout(done, 2500); };
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(go, go);
+        setTimeout(go, 1200);
+      } else { go(); }
     }
   } catch (e) {}
 })();
@@ -41,6 +54,7 @@
   {% include "_ribbon.html.j2" %}
   <div class="established">Established {{ issue.date[:4]|int|roman }} · Printed Daily at {{ cfg.build_time|hm12 }} · Weather, Politics, the Nation &amp; the Sciences</div>
 </header>
+<div class="unfold-body">
 
 {% if lead %}
 <article class="lead">
@@ -105,5 +119,6 @@
   <p>Printed and published at {{ issue.built|clock }} by the Homelab Press, {{ cfg.home.name }}, {{ cfg.home.state }}. Dispatches by wire from NPR, PBS News, the Associated Press, ProPublica and others.</p>
   <p><a href="/archive">Past issues</a> · <a href="/issue/{{ issue.date }}/paper.epub">Download EPUB</a> · <a href="?style=eink">E-ink style</a> · <a href="?style=color">Standard style</a></p>
 </footer>
+</div>
 </div>
 {% endblock %}
