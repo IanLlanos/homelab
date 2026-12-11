@@ -91,6 +91,8 @@ def rss(section, source, n_start, image_base):
     now = datetime.now(timezone.utc)
     items = []
     for i, title in enumerate(SAMPLE[section]):
+        if (i + len(source)) % 3 == 0:
+            continue  # each outlet runs most, not all, of the day's stories
         pub = (now - timedelta(hours=i * 2 + n_start)).strftime("%a, %d %b %Y %H:%M:%S +0000")
         img = f'<media:content url="{image_base}/{section}-{i % 4}.jpg" medium="image"/>' if i % 2 == 0 else ""
         items.append(
@@ -152,15 +154,78 @@ def radarr_calendar():
             for i, (t, y, has, d) in enumerate(films)]
 
 
+WEEKEND = {
+    "Thursday": [("Hyena's presents David Koechner", "The actor and Second City alum brings his stand-up to Hyena's Comedy Nightclub for five shows through Saturday.", ""),
+                 ("Broadway Dallas presents Buena Vista Social Club", "The Tony-winning musical about Cuba's legendary musicians plays the Music Hall at Fair Park through December 20.", "")],
+    "Friday": [("Dallas Symphony Orchestra: Home for the Holidays", "Carols, a sing-along and a visit from Santa at the Meyerson Symphony Center.", "7:30 pm; tickets from $35."),
+               ("Deep Ellum Holiday Art Market", "Forty local makers fill a warehouse on Elm Street with prints, ceramics and handmade gifts.", "Free admission."),
+               ("Texas Ballet Theater's The Nutcracker", "The company's lavish staging returns to the Winspear Opera House for its 2026 run.", "")],
+    "Saturday": [("Dickens on Main", "Carolers, roasted chestnuts and costumed characters take over downtown Grapevine for the afternoon.", "Noon to 6 pm."),
+                 ("Lights at the Arboretum", "Half a million lights and a new tunnel of glowing trees along White Rock Lake.", ""),
+                 ("Toadies at the Granada Theater", "The Fort Worth rock veterans play a hometown holiday show on Lower Greenville.", "8 pm; $45.")],
+    "Sunday": [("Winter Farmers Market at the Dallas Farmers Market", "Citrus, pecans and pies from North Texas growers, plus a cocoa stand.", "9 am to 2 pm."),
+               ("Holiday Pops at the Meyerson", "A matinee of seasonal favorites from the Dallas Winds.", "")],
+}
+
+
+def weekend_page(style):
+    """A things-to-do article: CultureMap uses bold day and event lines;
+    the Observer uses h3 headings with no day headings."""
+    parts = ["<html><body><header><nav>Menu Events Food</nav></header><article>",
+             "<h1>These are the best things to do in Dallas this weekend</h1>",
+             "<p>Holiday cheer is everywhere this weekend, from ballet to bright lights and a few rock shows.</p>",
+             "<h2>Weekend Event Planner</h2>"]
+    for day, events in WEEKEND.items():
+        if style == "observer" and day in ("Thursday", "Sunday"):
+            continue
+        if style == "culturemap":
+            parts.append(f"<p><strong>{day}, December {9 + list(WEEKEND).index(day)}</strong></p>")
+        for i, (name, blurb, details) in enumerate(events):
+            if style == "observer" and i == 2:
+                continue
+            if style == "culturemap":
+                parts.append(f'<p><strong><a href="/events/{i}">{name}</a></strong></p><p>{blurb}</p>')
+            else:
+                parts.append(f"<h3>{i + 1}. {name}</h3><p>{blurb}</p>")
+            if details:
+                parts.append(f"<p>{details}</p>")
+    parts.append("<h3>Related</h3><p>Some other story you might like reading today.</p></article><footer>©</footer></body></html>")
+    return "".join(parts)
+
+
+def guide_rss(name, link):
+    from datetime import datetime, timedelta, timezone
+    pub = (datetime.now(timezone.utc) - timedelta(minutes=1)).strftime("%a, %d %b %Y %H:%M:%S +0000")
+    old = (datetime.now(timezone.utc) - timedelta(days=9)).strftime("%a, %d %b %Y %H:%M:%S +0000")
+    return ('<?xml version="1.0"?><rss version="2.0"><channel><title>g</title>'
+            f'<item><title>Last week: 12 best things to do in Dallas this weekend - {name}</title>'
+            f'<link>{link}-old</link><pubDate>{old}</pubDate><source url="x">{name}</source></item>'
+            f'<item><title>Dallas restaurant opens - {name}</title><link>{link}-food</link><pubDate>{pub}</pubDate></item>'
+            f'<item><title>These are the 14 best things to do in Dallas this weekend - {name}</title>'
+            f'<link>{link}</link><pubDate>{pub}</pubDate><source url="x">{name}</source></item>'
+            '</channel></rss>')
+
+
 def make_get(image_base="http://127.0.0.1:8799/img", fail=()):
     """A fake requests.get. `fail` lists URL substrings that should error."""
     from paper.sources import FEEDS, DALLAS_LOCAL
+    from paper.weekend import GUIDES
     lookup = {f.get("url") or f["fallback"]: f for f in FEEDS + DALLAS_LOCAL}
+    guides = {g["url"]: g["name"] for g in GUIDES}
 
     def get(url, params=None, headers=None, timeout=None, **kw):
         for bad in fail:
             if bad in url:
                 return Resp("down", 503)
+        if url in guides:
+            name = guides[url]
+            link = ("https://dallas.culturemap.com/news/entertainment/weekend-events" if "Culture" in name
+                    else "https://www.dallasobserver.com/arts/things-to-do-dallas-weekend")
+            return Resp(guide_rss(name, link))
+        if url.startswith("https://dallas.culturemap.com/news/entertainment/weekend-events"):
+            return Resp(weekend_page("culturemap"), ctype="text/html; charset=utf-8")
+        if url.startswith("https://www.dallasobserver.com/arts/things-to-do"):
+            return Resp(weekend_page("observer"), ctype="text/html; charset=utf-8")
         if url in lookup:
             f = lookup[url]
             return Resp(rss(f["section"], f["name"].replace(" ", ""), len(f["name"]) % 3, image_base))

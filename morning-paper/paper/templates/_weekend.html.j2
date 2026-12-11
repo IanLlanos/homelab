@@ -1,0 +1,29 @@
+{% macro section(issue, folio) %}
+{% set w = issue.weekend %}
+{% if w and (w.events or w.guides) %}
+<section class="section section-weekend" id="weekend">
+  {{ folio(issue, "Diversions") }}
+  <h2 class="section-head"><span class="sh">This Weekend in {{ cfg.home.name }}</span></h2>
+  <p class="wk-dek">Where to go &amp; what to see, from the weekend guides of {{ w.guides|map(attribute="source")|list|andjoin }}</p>
+  {% if w.events %}
+  <div class="wk-days">
+    {% for day, events in weekend_days(w.events) %}
+    <div class="wk-day">
+      <h3 class="wk-dayhead"><span>{{ day }}</span></h3>
+      {% for e in events %}
+      <article class="wk-event">
+        <h4><a href="{{ e.link }}" rel="noopener">{{ e.title }}</a></h4>
+        <p>{{ e.blurb }}</p>
+        {% if e.details %}<p class="wk-details">{{ e.details }}</p>{% endif %}
+        <p class="wk-via">via {{ ([e.source] + (e.also or []))|andjoin }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <p class="wk-guides">The full guides:
+    {% for g in w.guides %}<a href="{{ g.link }}" rel="noopener">{{ g.source }}: “{{ g.title }}”</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+</section>
+{% endif %}
+{% endmacro %}

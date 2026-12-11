@@ -6,10 +6,10 @@ from ebooklib import epub
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from . import extras, puzzles
+from . import extras, news, puzzles, weekend
 from .settings import PACKAGE_DIR, data_dir
 
-STATIC_VERSION = "12"
+STATIC_VERSION = "13"
 
 
 def _dt(value, tz):
@@ -167,9 +167,14 @@ def make_env(cfg):
                 n -= v
         return out
 
-    env.filters.update(clock=clock, when=when, hm12=hm12, longdate=longdate, weekday=weekday, roman=roman,
+    def andjoin(names):  # ["NPR", "AP", "PBS"] -> "NPR, AP and PBS"
+        names = [n for n in names if n]
+        return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1] if names else ""
+
+    env.filters.update(andjoin=andjoin, clock=clock, when=when, hm12=hm12, longdate=longdate, weekday=weekday, roman=roman,
                        hourly_chart=hourly_chart, hourly_summary=hourly_summary, wxicon=wx_icon,
                        showtime=showtime)
+    env.globals.update(weekend_days=weekend.by_day)
     env.globals.update(cfg=cfg, static_version=STATIC_VERSION, trivia_questions=puzzles.questions,
                        season=lambda d: extras.season(date.fromisoformat(d)),
                        moon=lambda d: extras.moon(datetime.combine(date.fromisoformat(d), time(12), tzinfo=cfg["tz"])),
@@ -200,16 +205,21 @@ def wx_icon(conditions):
 
 
 def _lead(issue):
-    """The front-page lead: the first national story with a photo, else the first story."""
+    """The front-page lead: the national story with a photo that the most
+    outlets carried, else the first written story. Podcast episodes and radio
+    segments never lead."""
+    written = lambda s: not news.is_audio(s)
     for key in ("national", "politics"):
         for sec in issue["sections"]:
             if sec["key"] == key:
-                for story in sec["stories"]:
-                    if story.get("image"):
-                        return story
-    for sec in issue["sections"]:
-        if sec["stories"]:
-            return sec["stories"][0]
+                pics = [s for s in sec["stories"] if s.get("image") and written(s)]
+                if pics:
+                    return max(pics, key=lambda s: len(s.get("also") or []))
+    for test in (written, lambda s: True):
+        for sec in issue["sections"]:
+            for story in sec["stories"]:
+                if test(story):
+                    return story
     return None
 
 
@@ -221,7 +231,8 @@ def write_issue(issue, cfg, out_dir):
         rest = [s for s in sec["stories"] if s is not lead]
         # The section's feature story should have something to read: put the
         # first story with a summary at the top (with a photo if one has both).
-        for test in (lambda s: s.get("summary") and s.get("image"), lambda s: s.get("summary")):
+        for test in (lambda s: s.get("summary") and s.get("image") and not news.is_audio(s),
+                     lambda s: s.get("summary") and not news.is_audio(s), lambda s: s.get("summary")):
             best = next((s for s in rest if test(s)), None)
             if best:
                 rest.remove(best)

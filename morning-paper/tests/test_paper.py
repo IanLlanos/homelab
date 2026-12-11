@@ -16,10 +16,10 @@ os.environ["PAPER_DATA"] = str(TMP / "data")
 os.environ["PAPER_CONFIG"] = str(TMP / "config.json")
 (TMP / "config.json").write_text(json.dumps({"token": "secret-token", "port": 18790}))
 
-from paper import auth, build, extras, location, mailer, news, puzzles, render, scheduler, server, settings, weather  # noqa: E402
+from paper import auth, build, extras, location, mailer, news, puzzles, render, scheduler, server, settings, weather, weekend  # noqa: E402
 from tests import fakes  # noqa: E402
 
-MODULES = (news, weather, location, puzzles, extras)
+MODULES = (news, weather, location, puzzles, extras, weekend)
 
 
 class Base(unittest.TestCase):
@@ -363,6 +363,112 @@ class TestExtras(Base):
             self.assertIn(bit, page)
         self.assertNotIn("Coming Attractions", page)  # Radarr has no key
 
+
+
+class TestRoundThree(Base):
+    def item(self, title, source, section="national", **kw):
+        return dict({"section": section, "source": source, "title": title, "summary": "x",
+                     "link": f"https://example.org/{source}/{abs(hash(title)) % 9999}", "published": None,
+                     "gnews": False, "paragraphs": [], "image": None}, **kw)
+
+    def test_same_story_printed_once_with_other_outlets(self):
+        items = [
+            self.item("Senate passes stopgap spending bill hours before shutdown deadline", "NPR"),
+            self.item("Senate approves stopgap funding bill, averting a government shutdown", "AP"),
+            self.item("Senate passes stopgap spending bill hours before shutdown deadline", "PBS News",
+                      section="politics"),
+            self.item("Dallas police investigate shooting in Deep Ellum", "KERA News", section="local"),
+            self.item("Dallas police investigate shooting in Oak Cliff", "Dallas Observer", section="local"),
+            self.item("House Republicans unveil health care plan", "Politico", section="politics"),
+            self.item("House Democrats unveil health care plan", "Axios", section="politics"),
+            self.item("Supreme Court hears arguments over Texas immigration law", "NPR", section="politics"),
+            self.item("Supreme Court weighs Texas law letting police arrest migrants", "The 19th", section="politics"),
+        ]
+        chosen = news.pick(items, ["national", "politics", "local"], {"national": 5, "politics": 5, "local": 5})
+        self.assertEqual(len(chosen["national"]), 1)
+        self.assertEqual([a["source"] for a in chosen["national"][0]["also"]], ["AP", "PBS News"])
+        self.assertEqual(len(chosen["politics"]), 3)   # Republicans' and Democrats' plans stay apart
+        self.assertEqual([a["source"] for a in chosen["politics"][-1]["also"]], ["The 19th"])
+        self.assertEqual(len(chosen["local"]), 2)      # two different shootings stay apart
+        self.assertEqual(chosen["local"][0]["also"], [])
+
+    def test_issue_page_lists_other_outlets(self):
+        build.build(self.cfg, force=True)
+        day = build.issue_dates()[0].isoformat()
+        folder = build.issues_dir() / day
+        page = (folder / "index.html").read_text(encoding="utf-8")
+        self.assertIn('class="also">Also reported by', page)
+        issue = json.loads((folder / "issue.json").read_text(encoding="utf-8"))
+        story = next(s for sec in issue["sections"] for s in sec["stories"] if s["also"])
+        story_page = (folder / f"story-{story['id']}.html").read_text(encoding="utf-8")
+        self.assertIn("Also Reported By", story_page)
+        self.assertIn(story["also"][0]["link"], story_page)
+        titles = [s["title"] for sec in issue["sections"] for s in sec["stories"]]
+        self.assertEqual(len(titles), len(set(titles)))   # no repeats
+
+    def test_podcasts_never_lead(self):
+        pod = self.item("Consider This: Why holiday travel keeps getting harder", "NPR", image="p.jpg",
+                        also=[{"source": "AP"}, {"source": "PBS"}])
+        story = self.item("Winter storm brings heavy snow to the Great Lakes", "AP", image="s.jpg")
+        issue = {"sections": [{"key": "national", "stories": [pod, story]}]}
+        self.assertIs(render._lead(issue), story)
+        self.assertTrue(news.is_audio(self.item("The NPR Politics Podcast: a week of votes", "NPR")))
+        self.assertTrue(news.is_audio(self.item("Shutdown talks", "NPR", summary="On this episode, we ask why.")))
+        self.assertFalse(news.is_audio(story))
+        # With only audio left it still leads rather than leaving the front page empty.
+        self.assertIs(render._lead({"sections": [{"key": "national", "stories": [pod]}]}), pod)
+
+    def test_guide_parsers(self):
+        cm = weekend.parse_guide(fakes.weekend_page("culturemap"), "https://dallas.culturemap.com/news/x")
+        self.assertEqual(len(cm), 10)
+        self.assertEqual(cm[0]["day"], "Thursday")
+        self.assertEqual(cm[0]["link"], "https://dallas.culturemap.com/events/0")
+        self.assertEqual(cm[2]["details"], "7:30 pm; tickets from $35.")
+        obs = weekend.parse_guide(fakes.weekend_page("observer"), "https://www.dallasobserver.com/x")
+        self.assertEqual([e["title"] for e in obs][:2], ["Dallas Symphony Orchestra: Home for the Holidays",
+                                                          "Deep Ellum Holiday Art Market"])
+        self.assertIsNone(obs[0]["day"])
+        self.assertEqual(weekend.parse_guide("<html><body><p>Nothing here</p></body></html>", "x"), [])
+
+    def test_weekend_guide(self):
+        now = datetime.now(self.cfg["tz"])
+        g = weekend.guide(self.cfg, now)
+        self.assertEqual([x["source"] for x in g["guides"]], ["CultureMap Dallas", "Dallas Observer"])
+        self.assertNotIn("-old", g["guides"][0]["link"])   # last week's guide is skipped
+        names = [e["title"] for e in g["events"]]
+        self.assertEqual(len(names), len(set(names)))
+        sym = next(e for e in g["events"] if e["title"].startswith("Dallas Symphony"))
+        self.assertEqual(sym["also"], ["Dallas Observer"])
+        self.assertEqual([d for d, _ in weekend.by_day(g["events"])], ["Thursday", "Friday", "Saturday", "Sunday"])
+        fakes.install(MODULES, fakes.make_get(fail=("culturemap", "dallasobserver")))
+        down = weekend.guide(self.cfg, now)
+        self.assertEqual((down["guides"], down["events"], len(down["errors"])), ([], [], 2))
+
+    def test_weekend_only_thursday_to_sunday_at_home(self):
+        from datetime import date
+        self.assertTrue(weekend.wanted(self.cfg, date(2026, 12, 10), True))    # Thursday
+        self.assertTrue(weekend.wanted(self.cfg, date(2026, 12, 13), True))    # Sunday
+        self.assertFalse(weekend.wanted(self.cfg, date(2026, 12, 9), True))    # Wednesday
+        self.assertFalse(weekend.wanted(self.cfg, date(2026, 12, 11), False))  # away from Dallas
+        self.assertFalse(weekend.wanted(dict(self.cfg, weekend_guide=False), date(2026, 12, 11), True))
+
+    def test_weekend_section_on_the_page_and_in_the_email(self):
+        from datetime import date
+        friday = date(2026, 12, 11)
+        build.build(self.cfg, day=friday, force=True)
+        folder = build.issues_dir() / friday.isoformat()
+        page = (folder / "index.html").read_text(encoding="utf-8")
+        for bit in ("This Weekend in Dallas", "wk-dayhead", "Dickens on Main",
+                    "via CultureMap Dallas and Dallas Observer", "The full guides:"):
+            self.assertIn(bit, page)
+        issue = json.loads((folder / "issue.json").read_text(encoding="utf-8"))
+        cfg = dict(self.cfg, email=dict(self.cfg.get("email") or {}, sender="paper@example.org", to=["a@example.org"]))
+        msg = mailer.compose(issue, cfg)
+        self.assertIn("Dickens on Main", msg.get_body(("html",)).get_content())
+        # Wednesday's paper has no weekend section.
+        wed = date(2026, 12, 9)
+        build.build(self.cfg, day=wed, force=True)
+        self.assertNotIn("This Weekend in", (build.issues_dir() / wed.isoformat() / "index.html").read_text(encoding="utf-8"))
 
 class TestPuzzles(Base):
     def test_crossword_is_full_and_consistent(self):

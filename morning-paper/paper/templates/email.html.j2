@@ -54,7 +54,7 @@
 {% if lead %}
 <tr><td style="padding:18px 0 0;border-top:1px solid {{ hair }};margin-top:12px;">
   <a href="{{ base }}story-{{ lead.id }}.html" style="color:{{ ink }};text-decoration:none;font:bold 28px/1.15 {{ serif }};">{{ lead.title }}</a>
-  <div style="font:12px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};padding:6px 0 8px;">{{ lead.source }}{% if lead.published %} · {{ lead.published|when }}{% endif %}</div>
+  <div style="font:12px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};padding:6px 0 8px;">{{ lead.source }}{% if lead.published %} · {{ lead.published|when }}{% endif %}{% if lead.also %} · also {{ lead.also|map(attribute="source")|list|andjoin }}{% endif %}</div>
   {% if lead.image %}<a href="{{ base }}story-{{ lead.id }}.html"><img src="{{ lead.image }}" alt="" width="640" style="display:block;width:100%;max-width:640px;height:auto;border:1px solid {{ ink }};margin:0 0 10px;"></a>{% endif %}
   {% for p in (lead.paragraphs or ([lead.summary] if lead.summary else []))[:2] %}<p style="margin:0 0 10px;">{{ p }}</p>{% endfor %}
   <a href="{{ base }}story-{{ lead.id }}.html" style="color:{{ accent }};font-style:italic;">Continued in the paper &#9758;</a>
@@ -67,11 +67,26 @@
 {% for s in sec.stories %}
 <tr><td style="padding:8px 0 10px;border-bottom:1px solid {{ hair }};">
   <a href="{{ base }}story-{{ s.id }}.html" style="color:{{ ink }};text-decoration:none;font:bold {{ '20px' if loop.index <= full else '16px' }}/1.25 {{ serif }};">{{ s.title }}</a>
-  <div style="font:11px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};padding-top:3px;">{{ s.source }}{% if s.published %} · {{ s.published|when }}{% endif %}</div>
+  <div style="font:11px/1.4 {{ serif }};letter-spacing:1px;text-transform:uppercase;color:{{ muted }};padding-top:3px;">{{ s.source }}{% if s.published %} · {{ s.published|when }}{% endif %}{% if s.also %} · also {{ s.also|map(attribute="source")|list|andjoin }}{% endif %}</div>
   {% if loop.index <= full and s.summary %}<p style="margin:5px 0 0;font-size:15px;">{{ s.summary }}</p>{% endif %}
 </td></tr>
 {% endfor %}
 {% endfor %}
+
+{# This Weekend #}
+{% set w = issue.weekend %}
+{% if w and w.events %}
+{{ head("This Weekend in " ~ cfg.home.name) }}
+{% for day, events in weekend_days(w.events) %}
+<tr><td style="padding:10px 0 2px;font:bold 12px/1.4 {{ serif }};letter-spacing:2px;text-transform:uppercase;color:{{ accent }};">{{ day }}</td></tr>
+{% for e in events %}
+<tr><td style="padding:4px 0 8px;border-bottom:1px solid {{ hair }};">
+  <a href="{{ e.link }}" style="color:{{ ink }};text-decoration:none;font:bold 16px/1.25 {{ serif }};">{{ e.title }}</a>
+  <p style="margin:4px 0 0;font-size:14px;">{{ e.blurb }}{% if e.details %} <i>{{ e.details }}</i>{% endif %}</p>
+</td></tr>
+{% endfor %}
+{% endfor %}
+{% endif %}
 
 {# Puzzles #}
 {% set pz = issue.puzzles or {} %}
