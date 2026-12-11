@@ -37,16 +37,41 @@ NUMBER_RE = re.compile(r"^\s*\d{1,2}[.)]\s+")
 NOT_EVENT_RE = re.compile(r"event planner|related|advertisement|newsletter|read more|subscribe|more from|"
                           r"sign up|share this|trending|most popular|recommended|^photo|^courtesy|^\W*$", re.I)
 DETAIL_RE = re.compile(r"\d(?::\d\d)?\s*(?:a\.?m|p\.?m)\b|\$\d|\bfree\b|tickets|admission", re.I)
-MAX_PER_GUIDE = 14
-MAX_EVENTS = 20
-
-
-def _text(el):
-    return re.sub(r"\s+", " ", el.text_content() or "").strip()
+MAX_PER_GUIDE = 12   # per outlet, counting only today and the days ahead
+MAX_EVENTS = 24
 
 
 def _bold_text(el):
     return " ".join(_text(b) for b in el.iter("strong", "b"))
+
+
+IMAGE_LINK_RE = re.compile(r"\.(?:jpe?g|png|gif|webp|avif)(?:[?#]|$)|/image/upload/", re.I)
+
+
+def _event_link(el, url):
+    """The first link in an entry that goes to a page (not a photo), else the article."""
+    for a in el.iterfind(".//a[@href]"):
+        href = a.get("href", "").strip()
+        if href and not href.startswith(("#", "mailto:", "javascript:")) and not IMAGE_LINK_RE.search(href):
+            return urljoin(url, href)
+    return url
+
+
+def _text(el):
+    """An element's words, with line breaks counted as spaces ("Venue<br>Description")."""
+    return re.sub(r"\s+", " ", "".join(_chunks(el))).strip()
+
+
+def _chunks(el):
+    if isinstance(el.tag, str) and el.text:
+        yield el.text
+    for child in el:
+        if child.tag == "br":
+            yield " "
+        elif isinstance(child.tag, str):
+            yield from _chunks(child)
+        if child.tail:
+            yield child.tail
 
 
 def _lead_bold(el):
@@ -94,18 +119,20 @@ def parse_guide(doc, url):
             if NOT_EVENT_RE.search(text) or len(text) < 4:
                 cur = None
                 continue
-            a = el.find(".//a[@href]")
             cur = {"day": day, "title": NUMBER_RE.sub("", text).strip(" :–—-"),
-                   "link": urljoin(url, a.get("href")) if a is not None else url, "blurb": "", "details": ""}
+                   "link": _event_link(el, url), "blurb": "", "details": ""}
             events.append(cur)
             continue
         lead = _lead_bold(el)
         if lead and len(text) - len(lead) >= 25 and not NOT_EVENT_RE.search(lead) and not DAY_RE.match(lead):
-            # "<p><strong>Event name</strong><br>What it is...</p>" in one paragraph
-            a = el.find(".//a[@href]")
-            cur = {"day": day, "title": NUMBER_RE.sub("", lead).strip(" :–—-"),
-                   "link": urljoin(url, a.get("href")) if a is not None else url,
-                   "blurb": news.shorten(text[len(lead):].strip(" :–—-|"), 42), "details": ""}
+            # "<p><strong>Event name</strong><br><em>Venue</em><br>What it is...</p>" in one paragraph
+            rest = text[len(lead):].strip()
+            venue = _text(el[1]) if len(el) > 1 and el[1].tag in ("em", "i") and not (el[0].tail or "").strip() else ""
+            if venue and rest.startswith(venue):
+                rest = rest[len(venue):].strip()
+            cur = {"day": day, "title": NUMBER_RE.sub("", lead).strip(" :–—-“”\""),
+                   "link": _event_link(el, url), "blurb": news.shorten(rest.strip(" :–—-|"), 42),
+                   "details": venue}
             events.append(cur)
             continue
         if cur is None or len(text) < 25 or news.BOILER_RE.search(text):
@@ -114,7 +141,7 @@ def parse_guide(doc, url):
             cur["blurb"] = news.shorten(text, 42)
         elif not cur["details"] and len(text) < 200 and DETAIL_RE.search(text):
             cur["details"] = text
-    events = [e for e in events if e["blurb"]][:MAX_PER_GUIDE]
+    events = [e for e in events if e["blurb"]]
     return events if len(events) >= 3 else []
 
 
@@ -152,6 +179,7 @@ def guide(cfg, now):
             found.append(art)
     if not found:
         return {"guides": [], "events": [], "errors": errors} if errors else None
+    past = set(DAYS[:now.weekday()])
     mapping = news._resolve_gnews([a["link"] for a in found if "news.google.com" in a["link"]])
     events = []
     for art in found:
@@ -169,6 +197,8 @@ def guide(cfg, now):
             continue
         if not got:
             errors.append(f"{art['source']}: no events found at {art['link']}"[:200])
+        # The Observer's guide covers the whole week: keep today and the days ahead.
+        got = [e for e in got if e.get("day") not in past][:MAX_PER_GUIDE]
         art["count"] = len(got)
         for e in got:
             e["source"] = art["source"]
@@ -176,7 +206,8 @@ def guide(cfg, now):
             twin = next((x for x in events if news.same_story(words, news._key_words(x["title"]))
                          or words == news._key_words(x["title"])), None)
             if twin:
-                twin.setdefault("also", []).append(art["source"])
+                if twin["source"] != art["source"] and art["source"] not in twin.get("also", []):
+                    twin.setdefault("also", []).append(art["source"])
                 continue
             events.append(e)
     return {"guides": found, "events": events[:MAX_EVENTS], "errors": errors}

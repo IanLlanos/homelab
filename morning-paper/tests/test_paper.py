@@ -448,6 +448,21 @@ class TestRoundThree(Base):
         self.assertFalse(news.is_sports(rangers))   # the state police, not the ball club
         self.assertFalse(news.is_sports(self.item("Dallas council approves DART airport plan", "KERA News")))
 
+    def test_observer_entry_with_venue(self):
+        doc = ('<html><body><div><p>Intro text for the week that is long enough to count here.</p>'
+               '<h2>Friday, Dec. 11</h2>' + "".join(
+                   f'<p><strong>\u201cShow {i}\u201d<br /></strong><em>The Kessler Theater, 1230 W. Davis St.<br /></em>'
+                   f'A description of show {i} that runs long enough. <a href="https://tix.example/{i}">Tickets</a></p>'
+                   for i in range(3)) +
+               '<p><strong>Marathon<br /></strong><em>Convention Center<br /></em>Runners loop the lake all morning long.'
+               ' <a href="https://res.cloudinary.com/x/image/upload/v1/run.jpg">photo</a></p></div></body></html>')
+        got = weekend.parse_guide(doc, "https://www.dallasobserver.com/guide")
+        self.assertEqual(got[0]["title"], "Show 0")
+        self.assertEqual(got[0]["details"], "The Kessler Theater, 1230 W. Davis St.")
+        self.assertTrue(got[0]["blurb"].startswith("A description of show 0"))
+        self.assertEqual(got[0]["link"], "https://tix.example/0")
+        self.assertEqual(got[3]["link"], "https://www.dallasobserver.com/guide")   # a photo isn't a link to the event
+
     def test_site_pages_are_not_stories(self):
         for title in ("Submit an Event", "Contact Us", "Newsletters", "Advertise With Us"):
             self.assertTrue(news.JUNK_TITLE_RE.search(title), title)
@@ -462,9 +477,11 @@ class TestRoundThree(Base):
         self.assertNotIn("-old", g["guides"][0]["link"])   # last week's guide is skipped
         names = [e["title"] for e in g["events"]]
         self.assertEqual(len(names), len(set(names)))
-        sym = next(e for e in g["events"] if e["title"].startswith("Dallas Symphony"))
-        self.assertEqual(sym["also"], ["Dallas Observer"])
-        self.assertEqual([d for d, _ in weekend.by_day(g["events"])], ["Thursday", "Friday", "Saturday", "Sunday"])
+        if now.weekday() <= 4:   # the shared Friday event is still ahead
+            sym = next(e for e in g["events"] if e["title"].startswith("Dallas Symphony"))
+            self.assertEqual(sym["also"], ["Dallas Observer"])
+        ahead = [d for d in ("Thursday", "Friday", "Saturday", "Sunday") if weekend.DAYS.index(d) >= now.weekday()]
+        self.assertEqual([d for d, _ in weekend.by_day(g["events"])], ahead)   # past days are dropped
         fakes.install(MODULES, fakes.make_get(fail=("culturemap", "dallasobserver")))
         down = weekend.guide(self.cfg, now)
         self.assertEqual((down["guides"], down["events"], len(down["errors"])), ([], [], 2))
