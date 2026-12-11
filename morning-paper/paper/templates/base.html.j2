@@ -57,7 +57,7 @@ function paperNoPhoto(img) {
 </script>
 {% block head %}{% endblock %}
 </head>
-<body class="{% if cfg.grayscale_photos %}gray-photos{% endif %}">
+<body class="{% if cfg.grayscale_photos %}gray-photos{% endif %}{% block bodyclass %}{% endblock %}">
 <div class="vt-flap" aria-hidden="true"></div>
 {% block body %}{% endblock %}
 </body>

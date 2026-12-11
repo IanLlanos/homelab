@@ -100,6 +100,58 @@ def rss(section, source, n_start, image_base):
             f"<title>{source}</title>{''.join(items)}</channel></rss>")
 
 
+ONTHISDAY = [
+    {"year": 1792, "text": "The trial of Louis XVI began before the National Convention in Paris.",
+     "pages": [{"content_urls": {"desktop": {"page": "https://en.wikipedia.org/wiki/Louis_XVI"}}}]},
+    {"year": 1816, "text": "Indiana was admitted as the 19th U.S. state.",
+     "pages": [{"content_urls": {"desktop": {"page": "https://en.wikipedia.org/wiki/Indiana"}}}]},
+    {"year": 1901, "text": "Guglielmo Marconi prepared to receive the first transatlantic radio signal.", "pages": []},
+    {"year": 1936, "text": "Edward VIII's abdication took effect and his brother became King George VI.", "pages": []},
+    {"year": 1946, "text": "UNICEF was established by the United Nations General Assembly.", "pages": []},
+    {"year": 1972, "text": "Apollo 17 became the sixth and last Apollo mission to land on the Moon.", "pages": []},
+    {"year": 2001, "text": "China joined the World Trade Organization.", "pages": []},
+]
+
+SHOWS = [("The Lighthouse Keepers", "HBO"), ("Midnight at the Diner", "FX"), ("Frontier Medicine", "PBS"),
+         ("The Clockmaker's Daughter", "BBC One"), ("Harbor Patrol", "NBC")]
+
+
+def atom(summary_html):
+    from datetime import datetime, timezone
+    from html import escape
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return ('<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>f</title>'
+            '<entry><title>Yesterday</title><updated>2000-01-01T00:00:00Z</updated>'
+            '<summary type="html">old</summary></entry>'
+            f'<entry><title>Today</title><updated>{now}</updated><summary type="html">{escape(summary_html)}</summary></entry>'
+            '</feed>')
+
+
+def sonarr_calendar():
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    out = []
+    for i, (show, net) in enumerate(SHOWS):
+        for offset, has in ((-30 - i * 6, True), (26 + i * 21, False)):
+            out.append({"seasonNumber": 2 + i % 3, "episodeNumber": 4 + i, "title": "Chapter %d" % (4 + i),
+                        "airDateUtc": (now + timedelta(hours=offset)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "hasFile": has, "series": {"title": show, "network": net, "overview": "A serial.",
+                                                   "images": [{"coverType": "poster",
+                                                               "remoteUrl": "http://127.0.0.1:8799/img/books-%d.jpg" % (i % 4)}]}})
+    return out
+
+
+def radarr_calendar():
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    films = [("The Silver Kite", 2026, True, -3), ("A Winter's Errand", 2026, False, 4),
+             ("Night Train to Galveston", 2025, False, 9), ("The Orchard", 2026, False, 18)]
+    return [{"title": t, "year": y, "hasFile": has, "runtime": 104 + i * 7, "certification": "PG-13",
+             "digitalRelease": (now + timedelta(days=d)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "images": [{"coverType": "poster", "remoteUrl": "http://127.0.0.1:8799/img/tech-%d.jpg" % i}]}
+            for i, (t, y, has, d) in enumerate(films)]
+
+
 def make_get(image_base="http://127.0.0.1:8799/img", fail=()):
     """A fake requests.get. `fail` lists URL substrings that should error."""
     from paper.sources import FEEDS, DALLAS_LOCAL
@@ -152,6 +204,29 @@ def make_get(image_base="http://127.0.0.1:8799/img", fail=()):
             return Resp(json.dumps({"address": {"city": city[0], "state": city[1], "country_code": "us"}}))
         if host == "api.bigdatacloud.net":
             return Resp(json.dumps({"city": "Austin", "principalSubdivision": "Texas", "countryCode": "US"}))
+        if host == "en.wikipedia.org" and "/feed/featured/" in url:
+            return Resp(json.dumps({
+                "image": {"title": "File:Lighthouse_at_dusk.jpg",
+                          "thumbnail": {"source": image_base + "/national-1.jpg", "width": 900, "height": 600},
+                          "image": {"source": image_base + "/national-1.jpg"},
+                          "description": {"html": "A lighthouse keeps watch over a quiet harbor at dusk.", "text": "A lighthouse"},
+                          "artist": {"html": "<a href='x'>A. Photographer</a>"}, "license": {"type": "CC BY-SA 4.0"},
+                          "file_page": "https://commons.wikimedia.org/wiki/File:Lighthouse_at_dusk.jpg"},
+                "onthisday": ONTHISDAY}), ctype="application/json")
+        if host == "en.wikipedia.org" and "/onthisday/" in url:
+            return Resp(json.dumps({"selected": ONTHISDAY}), ctype="application/json")
+        if host == "en.wiktionary.org":
+            return Resp(atom('<span id="WOTD-rss-title">quidnunc</span> <i>noun</i> '
+                             '<div id="WOTD-rss-description"><ol><li>A person who always wants to know '
+                             'the latest news or gossip; a busybody.</li></ol></div>'), ctype="application/atom+xml")
+        if host == "en.wikiquote.org":
+            return Resp(atom('<table><tr><td>News is what somebody somewhere wants to suppress; all the rest '
+                             'is advertising.</td></tr><tr><td>~ <a href="x">Lord Northcliffe</a> ~</td></tr></table>'),
+                        ctype="application/atom+xml")
+        if host == "host.docker.internal:8989" and url.endswith("/api/v3/calendar"):
+            return Resp(json.dumps(sonarr_calendar()), ctype="application/json")
+        if host == "host.docker.internal:7878" and url.endswith("/api/v3/calendar"):
+            return Resp(json.dumps(radarr_calendar()), ctype="application/json")
         if host == "example.org":
             body = "<html><head><title>x</title></head><body><article>" + "".join(
                 f"<p>{p}</p>" for p in PARAS) + "</article></body></html>"

@@ -5,7 +5,7 @@ import shutil
 import threading
 from datetime import date, datetime, timedelta, timezone
 
-from . import location, news, puzzles, render, weather
+from . import extras, location, news, puzzles, render, weather
 from .settings import data_dir
 from .sources import SECTIONS, all_feeds
 
@@ -108,6 +108,15 @@ def _build(cfg, day, force):
     }
     issue["puzzles"] = _puzzles(cfg, day, out_dir)
     issue["yesterday_puzzles"] = _stored_puzzles(issues_dir() / (day - timedelta(days=1)).isoformat())
+    if cfg.get("miscellany", True):
+        try:
+            issue["miscellany"] = extras.miscellany(day, cfg)
+        except Exception:
+            log.exception("Miscellany failed")
+    try:
+        issue["theatre"] = extras.theatre(cfg, now)
+    except Exception:
+        log.exception("Plex Theatre listings failed")
     # Number every story so story pages have stable addresses.
     n = 0
     for sec in issue["sections"]:

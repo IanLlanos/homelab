@@ -1,15 +1,15 @@
 """Turn an issue into HTML pages and an EPUB."""
 import html
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from ebooklib import epub
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from . import puzzles
+from . import extras, puzzles
 from .settings import PACKAGE_DIR, data_dir
 
-STATIC_VERSION = "11"
+STATIC_VERSION = "12"
 
 
 def _dt(value, tz):
@@ -131,6 +131,26 @@ def make_env(cfg):
         except (TypeError, ValueError):
             return value or ""
 
+    def showtime(value, with_time=True):
+        """When a show airs or a film arrives, said the way a theatre bill would."""
+        d = _dt(value, tz) if isinstance(value, str) else value
+        if not d:
+            return "Date to be announced"
+        today = datetime.now(tz).date()
+        days = (d.date() - today).days
+        clock_part = d.strftime("%-I:%M %p").replace(":00", "") if with_time else ""
+        if days == 0:
+            label = "Tonight" if d.hour >= 17 else "Today"
+        elif days == 1:
+            label = "Tomorrow"
+        elif days == -1:
+            label = "Yesterday"
+        elif 1 < days < 7:
+            label = d.strftime("%A")
+        else:
+            label = d.strftime("%a., %b. %-d")
+        return label + (", " + clock_part if clock_part else "")
+
     def longdate(value):
         return date.fromisoformat(value).strftime("%A, %B %-d, %Y")
 
@@ -148,8 +168,13 @@ def make_env(cfg):
         return out
 
     env.filters.update(clock=clock, when=when, hm12=hm12, longdate=longdate, weekday=weekday, roman=roman,
-                       hourly_chart=hourly_chart, hourly_summary=hourly_summary, wxicon=wx_icon)
-    env.globals.update(cfg=cfg, static_version=STATIC_VERSION, trivia_questions=puzzles.questions)
+                       hourly_chart=hourly_chart, hourly_summary=hourly_summary, wxicon=wx_icon,
+                       showtime=showtime)
+    env.globals.update(cfg=cfg, static_version=STATIC_VERSION, trivia_questions=puzzles.questions,
+                       season=lambda d: extras.season(date.fromisoformat(d)),
+                       moon=lambda d: extras.moon(datetime.combine(date.fromisoformat(d), time(12), tzinfo=cfg["tz"])),
+                       moon_svg=lambda m, size=64: Markup(extras.moon_svg(m, size)))
+    env.filters.update(isotime=lambda v: datetime.fromisoformat(v) if v else None)
     return env
 
 
@@ -203,7 +228,8 @@ def write_issue(issue, cfg, out_dir):
                 rest.insert(0, best)
                 break
         sections.append({**sec, "stories": rest})
-    page = env.get_template("issue.html.j2").render(issue=issue, lead=lead, sections=sections)
+    page = env.get_template("issue.html.j2").render(issue=issue, lead=lead, sections=sections,
+                                                    extra=extras.extra(lead, issue))
     (out_dir / "index.html").write_text(page, encoding="utf-8")
     story_tpl = env.get_template("story.html.j2")
     for sec in issue["sections"]:

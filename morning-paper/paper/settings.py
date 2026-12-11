@@ -39,6 +39,12 @@ DEFAULTS = {
     "extra_feeds": [],
     # Built-in feed names to leave out, e.g. ["Hacker News"].
     "disabled_feeds": [],
+    # Odds & Ends: On This Day, Picture of the Day, Word and Quote of the Day.
+    "miscellany": True,
+    # The Plex Theatre listings. Each needs its API key (Settings > General in
+    # Sonarr and Radarr). Leave a key empty to leave that half out.
+    "sonarr": {"url": "http://host.docker.internal:8989", "api_key": ""},
+    "radarr": {"url": "http://host.docker.internal:7878", "api_key": ""},
     # Where links in the email edition point.
     "public_url": "https://twistflix.ddns.net:8443",
     # The email edition, sent after the morning build. For Gmail, "password"

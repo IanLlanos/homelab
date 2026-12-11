@@ -1,0 +1,102 @@
+{# Odds & Ends (picture, On This Day, word and quote) and the Plex Theatre. #}
+{% macro section(issue, folio) %}
+{% set m = issue.miscellany or {} %}
+{% if m.picture or m.onthisday or m.word or m.quote %}
+<section class="section section-misc" id="miscellany">
+  {{ folio(issue, "Odds & Ends") }}
+  <h2 class="section-head"><span class="sh">Odds &amp; Ends</span></h2>
+  <div class="misc-top{% if not m.picture %} no-picture{% endif %}">
+    {% if m.picture %}
+    <figure class="potd">
+      <div class="potd-frame"><img src="{{ m.picture.src }}" alt="{{ m.picture.title }}" loading="lazy" referrerpolicy="no-referrer" onerror="paperNoPhoto(this)"></div>
+      <figcaption><b>Picture of the Day.</b> {{ m.picture.caption or m.picture.title }}
+        <span class="misc-credit">{% if m.picture.credit %}{{ m.picture.credit }} · {% endif %}{% if m.picture.link %}<a href="{{ m.picture.link }}" rel="noopener">{{ m.picture.source }}</a>{% else %}{{ m.picture.source }}{% endif %}</span></figcaption>
+    </figure>
+    {% endif %}
+    <div class="misc-side">
+      {% if m.word %}
+      <div class="wotd misc-box">
+        <h3 class="misc-head">Word of the Day</h3>
+        <p class="wotd-word">{{ m.word.word }}</p>
+        {% if m.word.pos %}<p class="wotd-pos">{{ m.word.pos }}</p>{% endif %}
+        <p class="wotd-def">{{ m.word.definition }}</p>
+        {% if m.word.source %}<p class="misc-credit">From {{ m.word.source }}</p>{% endif %}
+      </div>
+      {% endif %}
+      {% if m.quote %}
+      <blockquote class="qotd misc-box">
+        <h3 class="misc-head">Quote of the Day</h3>
+        <p class="qotd-text">“{{ m.quote.text }}”</p>
+        <footer class="qotd-by">— {{ m.quote.author }}</footer>
+      </blockquote>
+      {% endif %}
+    </div>
+  </div>
+  {% if m.onthisday %}
+  <div class="archives">
+    <h3 class="archives-head"><span>From Our Archives</span></h3>
+    <p class="archives-sub">On this day, {{ (issue.date|isotime).strftime("%B %-d") }}, in years gone by</p>
+    <div class="clippings">
+      {% for e in m.onthisday %}
+      <div class="clipping clip-{{ loop.index % 3 }}">
+        <span class="clip-year">{{ e.year }}</span>
+        <p>{{ e.text }}{% if e.link %} <a class="clip-more" href="{{ e.link }}" rel="noopener">More ☞</a>{% endif %}</p>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="misc-credit">From Wikipedia’s “On this day.”</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro theatre(issue, folio) %}
+{% set t = issue.theatre %}
+{% if t %}
+<section class="section section-theatre" id="theatre">
+  {{ folio(issue, "Amusements") }}
+  <h2 class="section-head"><span class="sh">Amusements</span></h2>
+  <div class="theatre-bill">
+    <div class="ad ad-marquee">
+      <p class="ad-kicker">The Management Proudly Presents</p>
+      <p class="ad-house">The Plex Theatre</p>
+      <p class="ad-tag">Moving Pictures &amp; Serials · Showing Nightly · No Admission Charged</p>
+    </div>
+    {% if t.tv_new or t.film_new %}
+    <div class="ad ad-now">
+      <p class="ad-title">Now Showing</p>
+      <p class="ad-sub">Fresh from the projection booth</p>
+      <ul class="ad-list">
+        {% for f in t.film_new %}<li>{% if f.poster %}<img class="ad-poster" src="{{ f.poster }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}<span class="ad-name">{{ f.title }}</span><span class="ad-meta">A Feature Picture{% if f.year %} of {{ f.year }}{% endif %}{% if f.runtime %} · {{ f.runtime }} minutes{% endif %}</span></li>{% endfor %}
+        {% for e in t.tv_new %}<li>{% if e.poster %}<img class="ad-poster" src="{{ e.poster }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}<span class="ad-name">{{ e.show }}</span><span class="ad-meta">Season {{ e.season }}, Chapter {{ e.episode }}{% if e.title %}: “{{ e.title }}”{% endif %}</span></li>{% endfor %}
+      </ul>
+      <p class="ad-star">★ Now Playing ★</p>
+    </div>
+    {% endif %}
+    {% if t.tv_soon %}
+    <div class="ad ad-week">
+      <p class="ad-title">Coming This Week</p>
+      <p class="ad-sub">The serials continue! Don’t miss a chapter</p>
+      <table class="ad-times">
+        {% for e in t.tv_soon %}<tr><th>{{ e.when|showtime }}</th><td><span class="ad-name">{{ e.show }}</span>
+          <span class="ad-meta">Season {{ e.season }}, Chapter {{ e.episode }}{% if e.title and e.title != "TBA" %}: “{{ e.title }}”{% endif %}{% if e.network %} · {{ e.network }}{% endif %}</span></td></tr>{% endfor %}
+      </table>
+    </div>
+    {% endif %}
+    {% if t.film_soon %}
+    <div class="ad ad-coming">
+      <p class="ad-title">Coming Attractions</p>
+      <p class="ad-sub">Soon upon our silver screen</p>
+      <ul class="ad-list">
+        {% for f in t.film_soon %}<li>{% if f.poster %}<img class="ad-poster" src="{{ f.poster }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}<span class="ad-name">{{ f.title }}</span><span class="ad-meta">{% if f.when %}Arrives {{ f.when|showtime(false) }}{% else %}Date to be announced{% endif %}{% if f.rating %} · Rated {{ f.rating }}{% endif %}{% if f.runtime %} · {{ f.runtime }} min.{% endif %}</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if not (t.tv_new or t.film_new or t.tv_soon or t.film_soon) %}
+    <div class="ad ad-week"><p class="ad-title">Intermission</p><p class="ad-sub">{% if t.errors %}The box office couldn’t be reached this morning.{% else %}Nothing new on the bill this week.{% endif %}</p></div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endmacro %}
