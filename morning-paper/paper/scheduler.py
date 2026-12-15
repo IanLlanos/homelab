@@ -52,7 +52,9 @@ def run_once(cfg, state):
     if result.get("status") == "built":
         errs = result.get("feed_errors", []) + result.get("weather_errors", [])
         if len(errs) >= cfg["feed_error_warn"]:
-            alerts.discord(cfg, f"Morning paper built with {len(errs)} source errors", errs)
+            stale = result.get("feed_stale", [])
+            notes = [f"Used the last good copy for: {', '.join(x.split(':')[0] for x in stale)}"] if stale else []
+            alerts.discord(cfg, f"Morning paper built with {len(errs)} source errors", errs + notes)
 
 
 def _email(cfg, day, state):

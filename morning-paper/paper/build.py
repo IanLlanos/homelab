@@ -78,7 +78,7 @@ def _build(cfg, day, force):
     weather_errors = [e for b in boxes for e in b["errors"]]
 
     feeds = all_feeds(cfg, place, near_home)
-    items, feed_errors = news.gather(feeds, cfg, now.astimezone(timezone.utc))
+    items, feed_errors, feed_stale = news.gather(feeds, cfg, now.astimezone(timezone.utc))
     order = [key for key, _ in SECTIONS]
     chosen = news.pick(items, order, cfg["stories"])
     text_errors = news.add_full_text(chosen, cfg)
@@ -141,9 +141,10 @@ def _build(cfg, day, force):
     _save_meta(meta)
     _prune(cfg)
     render.write_archive(cfg, issue_dates())
-    log.info("Built %s: %d stories, %d feed errors", day, total, len(feed_errors))
+    log.info("Built %s: %d stories, %d feed errors, %d from last good copy", day, total, len(feed_errors), len(feed_stale))
     return {"status": "built", "date": day.isoformat(), "stories": total,
-            "feed_errors": feed_errors, "weather_errors": weather_errors}
+            "feed_errors": feed_errors, "weather_errors": weather_errors,
+            "feed_stale": feed_stale}
 
 
 def _stored_puzzles(folder):
