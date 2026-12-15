@@ -1,8 +1,11 @@
 """Fetch feeds, pick the day's stories, and pull full article text."""
 import html
 import json
+import logging
 import math
+import random
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -10,6 +13,10 @@ from datetime import datetime, timedelta, timezone
 import feedparser
 import requests
 import trafilatura
+
+from . import settings
+
+log = logging.getLogger("paper.news")
 
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
@@ -189,6 +196,124 @@ def _first_photo(html_text):
     return None
 
 
+# --- Polite fetching --------------------------------------------------------
+# Google News answers 429 when one address asks too fast, and most of the
+# paper's searches go there. So Google requests go one at a time with a gap,
+# a 429 makes every Google request wait (not just the one that got it), and
+# 429s, server errors and timeouts get two more tries before a feed gives up.
+GOOGLE_HOST = "news.google.com"
+GOOGLE_GAP = 4.0             # seconds between Google News requests
+RETRY_WAITS = (15, 60)       # seconds before the 2nd and 3rd tries
+RETRY_AFTER_MAX = 180        # never wait longer than this for one retry
+RETRY_STATUS = {429, 500, 502, 503, 504}
+CACHE_HOURS = 36             # a feed's last good copy is used for this long
+_google_lock = threading.Lock()
+_google_next = [0.0]         # monotonic time of the next allowed Google request
+
+
+class FetchError(Exception):
+    """A fetch that failed after its retries; the message is already short."""
+
+
+def _pace(url):
+    if GOOGLE_HOST not in url:
+        return
+    with _google_lock:
+        wait = _google_next[0] - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _google_next[0] = time.monotonic() + GOOGLE_GAP + (random.uniform(0, 1.5) if GOOGLE_GAP else 0)
+
+
+def _google_cooldown(seconds):
+    with _google_lock:
+        _google_next[0] = max(_google_next[0], time.monotonic() + seconds)
+
+
+def _retry_after(resp):
+    try:
+        return float((resp.headers or {}).get("Retry-After") or 0)
+    except (TypeError, ValueError):
+        return 0  # an HTTP date; the normal wait is used instead
+
+
+def short_error(exc):
+    """One short line for an error: '429 Too Many Requests', not the whole URL."""
+    if isinstance(exc, FetchError):
+        return str(exc)
+    if isinstance(exc, requests.HTTPError) and exc.response is not None:
+        r = exc.response
+        return f"{r.status_code} {getattr(r, 'reason', '') or ''}".strip()
+    if isinstance(exc, requests.Timeout):
+        return "timed out connecting" if isinstance(exc, requests.ConnectTimeout) else "timed out"
+    if isinstance(exc, requests.ConnectionError):
+        return "couldn't connect"
+    text = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+    return URL_RE.sub("", text).strip()[:160]
+
+
+def get(url, headers=None, params=None, timeout=20):
+    """requests.get with Google pacing and retries. Raises FetchError with a
+    short reason after the last try, or HTTPError for other bad statuses."""
+    tries = len(RETRY_WAITS) + 1
+    for attempt in range(tries):
+        _pace(url)
+        try:
+            resp = requests.get(url, params=params, headers=headers, timeout=timeout)
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            reason, wait_hint = short_error(exc), 0
+        else:
+            if resp.status_code not in RETRY_STATUS:
+                resp.raise_for_status()
+                return resp
+            reason = f"{resp.status_code} {getattr(resp, 'reason', '') or ''}".strip()
+            wait_hint = _retry_after(resp)
+        if attempt == tries - 1:
+            break
+        wait = min(RETRY_AFTER_MAX, max(RETRY_WAITS[attempt], wait_hint))
+        log.info("%s: %s, trying again in %ds", url.split("?")[0], reason, wait)
+        if GOOGLE_HOST in url:
+            _google_cooldown(wait)  # _pace sleeps it off, and holds back other Google requests too
+        else:
+            time.sleep(wait)
+    raise FetchError(reason + (f" after {tries} tries" if tries > 1 else ""))
+
+
+def _cache_path():
+    return settings.data_dir() / "feed_cache.json"
+
+
+def _load_cache():
+    try:
+        return json.loads(_cache_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_cache(cache, now):
+    keep = now - timedelta(hours=CACHE_HOURS * 2)
+    cache = {k: v for k, v in cache.items() if datetime.fromisoformat(v["saved"]) >= keep}
+    tmp = _cache_path().with_suffix(".tmp")
+    try:
+        tmp.write_text(json.dumps(cache), encoding="utf-8")
+        tmp.replace(_cache_path())
+    except OSError as exc:
+        log.warning("Couldn't save the feed cache: %s", exc)
+
+
+def _cache_key(feed):
+    return f"{feed['section']}|{feed['name']}|{feed.get('url') or feed.get('fallback') or ''}"
+
+
+def _from_cache(entry, since, now):
+    """The last good copy's stories that are still new enough, or None."""
+    if not entry or datetime.fromisoformat(entry["saved"]) < now - timedelta(hours=CACHE_HOURS):
+        return None
+    fresh = [i for i in entry["items"]
+             if not i.get("published") or datetime.fromisoformat(i["published"]) >= since]
+    return fresh or None
+
+
 GUARDIAN_API = "https://content.guardianapis.com/search"
 
 
@@ -200,8 +325,7 @@ def fetch_guardian(feed, cfg, since):
     params = {"api-key": key, "type": "article", "order-by": "newest", "page-size": 20,
               "from-date": since.date().isoformat(), "show-fields": "trailText,body,thumbnail",
               **feed.get("query", {})}
-    resp = requests.get(GUARDIAN_API, params=params, headers={"User-Agent": cfg["user_agent"]}, timeout=20)
-    resp.raise_for_status()
+    resp = get(GUARDIAN_API, params=params, headers={"User-Agent": cfg["user_agent"]})
     items = []
     for res in resp.json().get("response", {}).get("results", []):
         fields = res.get("fields") or {}
@@ -227,11 +351,35 @@ def fetch_guardian(feed, cfg, since):
     return items
 
 
+def fetch_hn(feed, cfg, since):
+    """Hacker News front-page stories from the Algolia HN API (the backup for hnrss.org)."""
+    resp = get(feed["url"], headers={"User-Agent": cfg["user_agent"]})
+    min_points = feed.get("min_points", 0)
+    items = []
+    for hit in resp.json().get("hits", []):
+        title = clean_text(hit.get("title"))
+        link = hit.get("url") or f"https://news.ycombinator.com/item?id={hit.get('objectID')}"
+        if not title or (hit.get("points") or 0) < min_points:
+            continue
+        if SKIP_LINK_RE.search(link) or JUNK_TITLE_RE.search(title) or LIVE_TITLE_RE.search(title):
+            continue
+        published = datetime.fromtimestamp(hit["created_at_i"], timezone.utc) if hit.get("created_at_i") else None
+        if published and published < since:
+            continue
+        items.append({
+            "section": feed["section"], "source": feed["name"], "title": title, "link": link,
+            "paragraphs": [], "gnews": False, "summary": "",
+            "published": published.isoformat() if published else None, "image": None,
+        })
+    return items
+
+
 def fetch_feed(feed, cfg, since):
     if feed["kind"] == "guardian":
         return fetch_guardian(feed, cfg, since)
-    resp = requests.get(feed["url"], headers={"User-Agent": cfg["user_agent"]}, timeout=20)
-    resp.raise_for_status()
+    if feed["kind"] == "hn":
+        return fetch_hn(feed, cfg, since)
+    resp = get(feed["url"], headers={"User-Agent": cfg["user_agent"]})
     parsed = feedparser.parse(resp.content)
     items = []
     for entry in parsed.entries:
@@ -359,20 +507,51 @@ def _add_also(story, item):
                      "gnews": item.get("gnews", False)})
 
 
+def fetch_with_backup(feed, cfg, since):
+    """A feed's stories: from the feed, else its backup source ("alt"). Raises
+    if both fail; gather() then tries the feed's last good copy."""
+    try:
+        return fetch_feed(feed, cfg, since)
+    except Exception as exc:
+        if not feed.get("alt"):
+            raise
+        log.warning("%s (%s): %s; trying its backup source", feed["name"], feed["section"], short_error(exc))
+        try:
+            return fetch_feed({**feed, **feed["alt"]}, cfg, since)
+        except Exception as alt_exc:
+            raise FetchError(f"{short_error(exc)}; backup: {short_error(alt_exc)}") from alt_exc
+
+
 def gather(feeds, cfg, now):
-    """Fetch all feeds in parallel. Returns (items, errors)."""
+    """Fetch all feeds in parallel. Returns (items, errors, stale): stale names
+    the feeds that failed today but had a recent good copy, which was used."""
     since = now - timedelta(hours=36)
-    items, errors = [], []
+    items, errors, stale = [], [], []
+    cache = _load_cache()
     with ThreadPoolExecutor(max_workers=cfg["fetch_workers"]) as pool:
-        futures = {pool.submit(fetch_feed, f, cfg, since): f for f in feeds}
+        futures = {pool.submit(fetch_with_backup, f, cfg, since): f for f in feeds}
         for fut, feed in futures.items():
+            label = f"{feed['name']} ({feed['section']})"
+            key = _cache_key(feed)
             try:
-                items.extend(fut.result())
+                got = fut.result()
             except Exception as exc:
-                errors.append(f"{feed['name']} ({feed['section']}): {exc}"[:240])
+                reason = short_error(exc)
+                old = _from_cache(cache.get(key), since, now)
+                if old is not None:
+                    log.warning("%s: %s; using its last good copy (%d stories)", label, reason, len(old))
+                    items.extend(old)
+                    stale.append(f"{label}: {reason}")
+                else:
+                    errors.append(f"{label}: {reason}"[:240])
+                continue
+            items.extend(got)
+            if got:
+                cache[key] = {"saved": now.isoformat(), "items": got}
+    _save_cache(cache, now)
     if cfg.get("skip_sports", True):
         items = [i for i in items if not is_sports(i)]
-    return items, errors
+    return items, errors, stale
 
 
 def pick(items, section_order, limits):

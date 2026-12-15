@@ -7,7 +7,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -32,6 +32,7 @@ class Base(unittest.TestCase):
         self._dec = mock.patch.object(news, "_resolve_gnews", lambda urls: {})
         self._dec.start()
         puzzles.PAUSE = 0
+        news.GOOGLE_GAP, news.RETRY_WAITS = 0, (0, 0)
 
     def tearDown(self):
         for m, g in zip(MODULES, self._orig):
@@ -270,6 +271,84 @@ class TestBuild(Base):
         build.build(self.cfg)
         issue = json.loads(next((settings.DATA_DIR / "issues").glob("*/issue.json")).read_text())
         self.assertEqual([b["name"] for b in issue["weather"]], ["Dallas", "Chicago, Illinois"])
+
+
+class TestFlakySources(Base):
+    """Google News 429s, hnrss.org timeouts and the last-good-copy fallback."""
+    SINCE = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    RSS = ('<?xml version="1.0"?><rss version="2.0"><channel><title>g</title>'
+           '<item><title>Council votes on budget - KERA News</title><link>https://news.google.com/a</link>'
+           '<source url="https://keranews.org">KERA News</source></item></channel></rss>')
+
+    def test_google_429_is_retried(self):
+        calls = []
+
+        def get(url, **kw):
+            calls.append(url)
+            return fakes.Resp("slow down", 429) if len(calls) < 3 else fakes.Resp(self.RSS)
+
+        feed = {"name": "KERA News", "kind": "gnews", "section": "local", "url": "https://news.google.com/rss/search?q=k"}
+        with mock.patch.object(news.requests, "get", get):
+            items = news.fetch_feed(feed, self.cfg, self.SINCE)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual([i["title"] for i in items], ["Council votes on budget"])
+
+    def test_gives_up_with_a_short_reason(self):
+        feed = {"name": "AP", "kind": "gnews", "section": "politics",
+                "url": "https://news.google.com/rss/search?q=site%3Aapnews.com+politics"}
+        with mock.patch.object(news.requests, "get", lambda *a, **k: fakes.Resp("no", 429)):
+            items, errors, stale = news.gather([feed], self.cfg, datetime.now(timezone.utc))
+        self.assertEqual(errors, ["AP (politics): 429 after 3 tries"])
+        self.assertEqual((items, stale), ([], []))
+
+    def test_short_error(self):
+        import requests
+        resp = requests.Response()
+        resp.status_code, resp.reason = 429, "Too Many Requests"
+        err = requests.HTTPError("429 Client Error: Too Many Requests for url: https://news.google.com/rss/search?q=x",
+                                 response=resp)
+        self.assertEqual(news.short_error(err), "429 Too Many Requests")
+        self.assertEqual(news.short_error(requests.ConnectTimeout("HTTPSConnectionPool(host='hnrss.org') ...")),
+                         "timed out connecting")
+        self.assertEqual(news.short_error(requests.ConnectionError("Max retries exceeded")), "couldn't connect")
+
+    def test_hacker_news_backup(self):
+        import time as _time
+        from paper.sources import FEEDS
+        hn = next(f for f in FEEDS if f["name"] == "Hacker News")
+        now = int(_time.time())
+        hits = {"hits": [
+            {"title": "A tiny database in one file", "url": "https://example.org/db", "points": 420, "created_at_i": now - 3600, "objectID": "1"},
+            {"title": "Ask HN: What are you reading?", "url": None, "points": 300, "created_at_i": now - 7200, "objectID": "2"},
+            {"title": "Barely noticed", "url": "https://example.org/x", "points": 12, "created_at_i": now, "objectID": "3"},
+        ]}
+
+        def get(url, **kw):
+            if "hnrss.org" in url:
+                raise news.requests.ConnectTimeout("Connection to hnrss.org timed out")
+            return fakes.Resp(json.dumps(hits), ctype="application/json")
+
+        with mock.patch.object(news.requests, "get", get):
+            items, errors, stale = news.gather([dict(hn)], self.cfg, datetime.now(timezone.utc))
+        self.assertEqual(errors, [])
+        self.assertEqual([i["title"] for i in items], ["A tiny database in one file", "Ask HN: What are you reading?"])
+        self.assertEqual(items[1]["link"], "https://news.ycombinator.com/item?id=2")
+
+    def test_last_good_copy(self):
+        feed = {"name": "KERA News", "kind": "gnews", "section": "local", "url": "https://news.google.com/rss/search?q=k"}
+        now = datetime.now(timezone.utc)
+        with mock.patch.object(news.requests, "get", lambda *a, **k: fakes.Resp(self.RSS)):
+            first, errors, _ = news.gather([feed], self.cfg, now)
+        self.assertEqual((len(first), errors), (1, []))
+        with mock.patch.object(news.requests, "get", lambda *a, **k: fakes.Resp("no", 429)):
+            again, errors, stale = news.gather([feed], self.cfg, now)
+        self.assertEqual([i["title"] for i in again], ["Council votes on budget"])
+        self.assertEqual(errors, [])
+        self.assertEqual(stale, ["KERA News (local): 429 after 3 tries"])
+        # Too old to reuse: it's an error again.
+        with mock.patch.object(news.requests, "get", lambda *a, **k: fakes.Resp("no", 429)):
+            _, errors, _ = news.gather([feed], self.cfg, now + timedelta(hours=40))
+        self.assertEqual(len(errors), 1)
 
 
 class TestWeatherIcons(unittest.TestCase):

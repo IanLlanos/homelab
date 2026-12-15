@@ -147,8 +147,7 @@ def parse_guide(doc, url):
 
 def _latest(guide, cfg, since):
     """This week's guide article from one outlet, or None."""
-    resp = requests.get(guide["url"], headers={"User-Agent": cfg["user_agent"]}, timeout=20)
-    resp.raise_for_status()
+    resp = news.get(guide["url"], headers={"User-Agent": cfg["user_agent"]})  # Google News: paced, retried
     best = None
     for entry in feedparser.parse(resp.content).entries:
         title = news.clean_text(entry.get("title"))
@@ -173,7 +172,7 @@ def guide(cfg, now):
         try:
             art = _latest(g, cfg, since)
         except Exception as exc:
-            errors.append(f"{g['name']}: {exc}"[:200])
+            errors.append(f"{g['name']}: {news.short_error(exc)}"[:200])
             continue
         if art:
             found.append(art)

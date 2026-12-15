@@ -51,7 +51,10 @@ FEEDS = [
     {"section": "tech", "name": "The Verge", "kind": "rss", "url": "https://www.theverge.com/rss/index.xml"},
     {"section": "tech", "name": "Wired", "kind": "rss", "url": "https://www.wired.com/feed/rss"},
     {"section": "tech", "name": "404 Media", "kind": "rss", "url": "https://www.404media.co/rss/"},
-    {"section": "tech", "name": "Hacker News", "kind": "rss", "url": "https://hnrss.org/frontpage?points=150", "no_summary": True},
+    # hnrss.org is one volunteer-run server; when it's down the same front page
+    # comes from the Algolia HN API.
+    {"section": "tech", "name": "Hacker News", "kind": "rss", "url": "https://hnrss.org/frontpage?points=150", "no_summary": True,
+     "alt": {"kind": "hn", "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=50", "min_points": 150}},
     # Investigations / long reads
     {"section": "investigations", "name": "ProPublica", "kind": "rss", "url": "https://www.propublica.org/feeds/propublica/main"},
     {"section": "investigations", "name": "The Marshall Project", "kind": "rss", "url": "https://www.themarshallproject.org/rss/recent.rss"},
