@@ -1,4 +1,4 @@
-/* The Daily Mini and the trivia question. Progress is kept on this device
+/* The daily crossword and the trivia questions. Progress is kept on this device
    (localStorage), keyed by the issue's date. No template literals here. */
 (function () {
   function store(key, val) {
@@ -13,6 +13,7 @@
     var inputs = Array.prototype.slice.call(box.querySelectorAll(".cw-grid input"));
     var clues = Array.prototype.slice.call(box.querySelectorAll(".cw-clues li"));
     var msg = box.querySelector(".cw-msg");
+    var bar = box.querySelector(".cw-bar");
     var at = {};
     inputs.forEach(function (el) { at[el.dataset.r + "," + el.dataset.c] = el; });
     var dir = "across";
@@ -37,14 +38,32 @@
     }
     function paint() {
       inputs.forEach(function (el) { el.parentNode.classList.remove("cw-on", "cw-cur"); });
-      clues.forEach(function (li) { li.classList.remove("cw-on"); });
+      if (bar) {
+      bar.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      bar.addEventListener("click", function () {
+        if (!current) { if (inputs[0]) { inputs[0].focus(); } return; }
+        dir = dir === "across" ? "down" : "across"; paint(); current.focus();
+      });
+    }
+    clues.forEach(function (li) { li.classList.remove("cw-on"); });
       if (!current) { return; }
       var cells = wordFor(current, dir);
       if (cells.length < 2) { dir = dir === "across" ? "down" : "across"; cells = wordFor(current, dir); }
       cells.forEach(function (el) { el.parentNode.classList.add("cw-on"); });
       current.parentNode.classList.add("cw-cur");
       var li = clueFor(cells, dir);
-      if (li) { li.classList.add("cw-on"); }
+      if (li) {
+        li.classList.add("cw-on");
+        if (bar) {
+          bar.querySelector("b").textContent = li.querySelector("b").textContent + (dir === "across" ? " Across" : " Down");
+          bar.querySelector("span").textContent = li.textContent.replace(/^\s*\d+\s*/, "");
+        }
+        var list = li.parentNode.parentNode.parentNode;
+        if (list.scrollHeight > list.clientHeight + 4) {
+          var top = li.offsetTop - list.offsetTop, h = list.clientHeight;
+          if (top < list.scrollTop || top > list.scrollTop + h - 40) { list.scrollTop = top - h / 3; }
+        }
+      }
     }
     function save() {
       store(key, inputs.map(function (el) { return el.value; }));
@@ -83,6 +102,13 @@
         else if (e.key === "ArrowUp") { dir = "down"; step(-1); }
       });
     });
+    if (bar) {
+      bar.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      bar.addEventListener("click", function () {
+        if (!current) { if (inputs[0]) { inputs[0].focus(); } return; }
+        dir = dir === "across" ? "down" : "across"; paint(); current.focus();
+      });
+    }
     clues.forEach(function (li) {
       li.addEventListener("click", function () {
         dir = li.dataset.d;

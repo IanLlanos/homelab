@@ -1,5 +1,6 @@
-"""The daily puzzles: a 5x5 mini crossword built from our own word list, and
-one trivia question (Open Trivia Database, with a small built-in fallback)."""
+"""The daily puzzles: a full-size crossword (see crossword.py; the 5x5 mini
+from our own word list is the fallback), and trivia questions (Open Trivia
+Database, with a small built-in fallback)."""
 import html
 import json
 import logging
@@ -8,6 +9,8 @@ import time
 from pathlib import Path
 
 import requests
+
+from . import crossword as full
 
 log = logging.getLogger(__name__)
 DATA = Path(__file__).parent / "puzzle_data"
@@ -119,6 +122,29 @@ def _fill(pattern, words, rng, deadline):
     except TimeoutError:
         return None
     return assignment
+
+
+FULL_SIZE = 15
+FULL_BUDGET = 150.0  # seconds; a fresh grid is drawn every few seconds until one fills
+
+
+def daily_crossword(seed, size=None, budget=None):
+    """Today's full-size crossword, a 13x13 if the 15x15 won't fill in time,
+    and the mini as the last resort."""
+    size, budget = size or FULL_SIZE, budget or FULL_BUDGET
+    try:
+        words = full.load_words()
+        index = full.Index(words)
+        for n, secs in ((size, budget), (13, budget / 3)):
+            if n > size:
+                continue
+            got = full.build(seed, n, secs, words=words, index=index)
+            if got:
+                pattern, assignment = got
+                return _number(pattern, assignment, {w: c for w, (_s, c) in words.items()})
+    except Exception:
+        log.exception("Full-size crossword failed")
+    return crossword(seed)
 
 
 def crossword(seed, words=None, budget=6.0):
@@ -238,7 +264,7 @@ def make(day, cfg):
     seed = "ledger-" + day.isoformat()
     out = {}
     try:
-        out["crossword"] = crossword(seed)
+        out["crossword"] = daily_crossword(seed)
     except Exception as exc:
         log.warning("No crossword today: %s", exc)
     out["trivia"] = trivia(seed, cfg)
