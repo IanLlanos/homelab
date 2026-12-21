@@ -95,10 +95,12 @@
 {{ head("Puzzles &amp; Pastimes"|safe) }}
 {% if pz.crossword %}{% set cw = pz.crossword %}
 <tr><td style="padding:6px 0 0;">
-  <div style="font:bold 22px/1.2 {{ serif }};">The Daily Mini</div>
+  {% set big = cw.size > 5 %}{% set px = 24 if big else 40 %}
+  <div style="font:bold 22px/1.2 {{ serif }};">{{ "The Daily Crossword" if big else "The Daily Mini" }}</div>
   <div style="font:italic 13px/1.4 {{ serif }};color:{{ muted }};padding:2px 0 10px;">Print it, or <a href="{{ base }}#puzzles" style="color:{{ accent }};">play it in the paper</a> to check your answers.</div>
-  <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:2px solid {{ ink }};margin:0 0 12px;">
-  {% for row in cw.cells %}<tr>{% for cell in row %}<td width="40" height="40" valign="top" style="width:40px;height:40px;padding:0;border:1px solid {{ ink }};background:{{ ink if cell.block else '#fbf8f1' }};font:10px/1 {{ serif }};color:{{ muted }};">{% if not cell.block and cell.num %}<div style="padding:2px 0 0 3px;">{{ cell.num }}</div>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:2px solid {{ ink }};margin:0 0 12px;font:{{ 8 if big else 10 }}px/1 {{ serif }};color:{{ muted }};">
+  {% set line = "border:1px solid " ~ ink ~ ";" %}
+  {% for row in cw.cells %}<tr>{% for cell in row %}{% if cell.block %}<td width="{{ px }}" height="{{ px }}" bgcolor="{{ ink }}" style="{{ line }}"></td>{% else %}<td width="{{ px }}" height="{{ px }}" valign="top" bgcolor="#fbf8f1" style="{{ line }}padding:{{ '1px 0 0 2px' if big else '2px 0 0 3px' }};">{{ cell.num or "" }}</td>{% endif %}{% endfor %}</tr>{% endfor %}
   </table>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
     {% for d in ("across", "down") %}

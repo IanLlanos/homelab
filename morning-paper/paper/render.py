@@ -9,7 +9,7 @@ from markupsafe import Markup
 from . import extras, news, puzzles, weekend
 from .settings import PACKAGE_DIR, data_dir
 
-STATIC_VERSION = "13"
+STATIC_VERSION = "14"
 
 
 def _dt(value, tz):
@@ -328,7 +328,8 @@ def _epub_puzzles(issue):
     parts, answers = [], []
     cw = pz.get("crossword")
     if cw:
-        parts.append("<h1>The Daily Mini</h1><p class='meta'>Grid (# is a black square)</p><pre>")
+        parts.append("<h1>%s</h1><p class='meta'>Grid (# is a black square)</p><pre>"
+                     % ("The Daily Crossword" if cw["size"] > 5 else "The Daily Mini"))
         for row in cw["cells"]:
             parts.append(" ".join("#" if c["block"] else (str(c["num"]) if c["num"] else ".") for c in row) + "\n")
         parts.append("</pre>")

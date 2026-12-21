@@ -32,6 +32,7 @@ class Base(unittest.TestCase):
         self._dec = mock.patch.object(news, "_resolve_gnews", lambda urls: {})
         self._dec.start()
         puzzles.PAUSE = 0
+        puzzles.FULL_SIZE, puzzles.FULL_BUDGET = 11, 60  # an 11x11 fills in about a second
         news.GOOGLE_GAP, news.RETRY_WAITS = 0, (0, 0)
 
     def tearDown(self):
@@ -609,6 +610,44 @@ class TestPuzzles(Base):
             self.assertEqual(len(used), len(set(used)))
             self.assertTrue(all(c["letter"] for row in grid for c in row if not c["block"]))
 
+    def test_full_size_crossword(self):
+        from paper import crossword as full
+        words = full.load_words()
+        for day in ("2026-12-01", "2026-12-02"):
+            cw = puzzles.daily_crossword("ledger-" + day, size=11, budget=60)
+            n = cw["size"]
+            self.assertEqual(n, 11)
+            grid = cw["cells"]
+            for r in range(n):  # symmetric, like a newspaper grid
+                for c in range(n):
+                    self.assertEqual(grid[r][c]["block"], grid[n - 1 - r][n - 1 - c]["block"])
+            for d, dr, dc in (("across", 0, 1), ("down", 1, 0)):
+                for k in cw[d]:
+                    self.assertGreaterEqual(k["len"], 3)
+                    self.assertEqual(words[k["answer"]][1], k["clue"])
+                    got = "".join(grid[k["row"] + i * dr][k["col"] + i * dc]["letter"] for i in range(k["len"]))
+                    self.assertEqual(got, k["answer"])
+            used = [k["answer"] for k in cw["across"] + cw["down"]]
+            self.assertEqual(len(used), len(set(used)))
+            # every white square is in both an across and a down word
+            for r in range(n):
+                for c in range(n):
+                    if not grid[r][c]["block"]:
+                        self.assertTrue(any(k["row"] == r and k["col"] <= c < k["col"] + k["len"] for k in cw["across"]))
+                        self.assertTrue(any(k["col"] == c and k["row"] <= r < k["row"] + k["len"] for k in cw["down"]))
+
+    def test_full_size_falls_back_to_the_mini(self):
+        with mock.patch.object(puzzles.full, "build", return_value=None):
+            cw = puzzles.daily_crossword("ledger-2026-12-01", size=15, budget=1)
+        self.assertEqual(cw["size"], 5)
+
+    def test_clues_are_phrases(self):
+        from paper import crossword as full
+        words = full.load_words()
+        self.assertGreater(len(words), 30000)
+        one_word = [w for w, (_s, clue) in words.items() if " " not in clue]
+        self.assertLess(len(one_word), len(words) // 100)
+
     def test_trivia_from_service_and_fallback(self):
         with mock.patch.object(puzzles.time, "sleep"):
             tvs = puzzles.trivia("x", self.cfg)
@@ -684,7 +723,7 @@ class TestPuzzles(Base):
         import zipfile
         with zipfile.ZipFile(out / "paper.epub") as z:
             chapter = z.read("EPUB/puzzles.xhtml").decode()
-        self.assertIn("The Daily Mini", chapter)
+        self.assertIn("The Daily Crossword", chapter)
         self.assertIn("Answers", chapter)
 
 
@@ -705,7 +744,7 @@ class TestEmail(Base):
         html = msg.get_body(("html",)).get_content()
         text = msg.get_body(("plain",)).get_content()
         self.assertIn("https://twistflix.ddns.net:8443/issue/" + today.isoformat() + "/story-", html)
-        for part in ("National Politics", "The Daily Mini", "Trivia of the Day", "Yesterday's Answers"):
+        for part in ("National Politics", "The Daily Crossword", "Trivia of the Day", "Yesterday's Answers"):
             self.assertIn(part, html)
         self.assertNotIn("<script", html)
         self.assertIn("Read it online", html)
