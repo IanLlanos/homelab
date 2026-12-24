@@ -5,7 +5,7 @@ import shutil
 import threading
 from datetime import date, datetime, timedelta, timezone
 
-from . import extras, location, news, puzzles, render, weather, weekend
+from . import extras, location, news, puzzles, render, shared, weather, weekend
 from .settings import data_dir
 from .sources import SECTIONS, all_feeds
 
@@ -136,6 +136,8 @@ def _build(cfg, day, force):
     render.write_issue(issue, cfg, tmp_dir)
     shutil.rmtree(out_dir, ignore_errors=True)
     tmp_dir.rename(out_dir)
+
+    shared.reprinted(day.isoformat())
 
     meta["last_built"] = issue["built"]
     _save_meta(meta)

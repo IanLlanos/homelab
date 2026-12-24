@@ -5,19 +5,21 @@ import json
 import logging
 import mimetypes
 import re
+import signal
 import threading
 import time
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
-from . import auth, build, location, render, scheduler
+from . import auth, build, location, render, scheduler, shared
 from .settings import PACKAGE_DIR, data_dir
 
 log = logging.getLogger("paper.server")
 
 ISSUE_RE = re.compile(r"^/issue/(\d{4}-\d{2}-\d{2})/(index\.html|story-\d{1,3}\.html|paper\.epub)?$")
 STATIC_RE = re.compile(r"^/static/([a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)?)$")
+GRID_RE = re.compile(r"^/api/crossword/([A-Z]{4,12})/(\d{4}-\d{2}-\d{2})(/stream)?$")
 MAX_BODY = 4096
 TOKEN_RE = re.compile(r"([?&])token=[^&\s]*")
 # Reachable without signing in, from anywhere.
@@ -98,6 +100,9 @@ class Handler(BaseHTTPRequestHandler):
             return False
         age = auth.session_age(self._session())
         if age is None:
+            if url.path.startswith("/api/"):  # asked by a script on the page, not a person
+                self._json(401, {"error": "sign in first"})
+                return False
             target = url.path + (("?" + url.query) if url.query else "")
             self._redirect("/login?next=" + quote(target, safe="/"))
             return False
@@ -204,6 +209,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(data_dir() / "archive.html")
         if path == "/health":
             return self._health()
+        m = GRID_RE.match(path)
+        if m and m.group(3):
+            return self._grid_stream(m.group(1), m.group(2), parse_qs(url.query))
         m = ISSUE_RE.match(path)
         if m:
             day, name = m.group(1), m.group(2) or "index.html"
@@ -228,6 +236,56 @@ class Handler(BaseHTTPRequestHandler):
             "expected_issue": expected.isoformat(),
         })
 
+    # ---- the shared crossword (see shared.py) ----
+    def _grid_stream(self, code, day, query):
+        """Server-sent events: stays open and sends each change as it happens."""
+        try:
+            if not shared.room_exists(code):
+                raise LookupError("no such code")
+            events = shared.listen(code, day, query.get("who", [""])[0], query.get("tab", [""])[0])
+        except LookupError as exc:
+            return self._json(404, {"error": str(exc)})
+        except ValueError as exc:
+            return self._json(400, {"error": str(exc)})
+        except OverflowError as exc:
+            return self._json(503, {"error": str(exc)})
+        try:
+            self.close_connection = True
+            self.connection.settimeout(20)  # a phone that left mid-send doesn't hold the thread
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            for event in events:
+                self.wfile.write(("data: " + json.dumps(event, separators=(",", ":")) + "\n\n").encode())
+        except OSError:
+            pass  # the page was closed
+        finally:
+            events.close()
+
+    def _crossword(self, url, payload, body_error):
+        # JSON only: another site's page can't send that here without asking first.
+        if "json" not in self.headers.get("Content-Type", "") or body_error or not isinstance(payload, dict):
+            return self._json(400, {"error": "expected JSON"})
+        if url.path == "/api/crossword/start":
+            return self._json(200, {"code": shared.new_room()})
+        if url.path == "/api/crossword/join":
+            code = shared.clean_code(payload.get("code"))
+            if not shared.room_exists(code):
+                return self._json(404, {"error": "no such code"})
+            return self._json(200, {"code": code})
+        m = GRID_RE.match(url.path)
+        if not m or m.group(3):
+            return self._json(404, {"error": "not found"})
+        try:
+            got = shared.update(m.group(1), m.group(2), payload) if shared.room_exists(m.group(1)) else None
+        except ValueError as exc:
+            return self._json(400, {"error": str(exc)})
+        return self._json(200, got) if got else self._json(404, {"error": "no such puzzle"})
+
     def do_POST(self):
         url = urlparse(self.path)
         query = parse_qs(url.query)
@@ -241,6 +299,8 @@ class Handler(BaseHTTPRequestHandler):
         self._cookies = []
         if url.path == "/login":
             return self._login(payload if isinstance(payload, dict) else {})
+        if url.path.startswith("/api/crossword/"):
+            return self._crossword(url, payload, body_error) if self._signed_in(url) else None
         if url.path not in ("/api/location", "/api/build"):
             return self._send(404, "Not found", "text/plain")
         if not self._authorized(query):
@@ -279,5 +339,8 @@ def serve(cfg):
     httpd = ThreadingHTTPServer(("0.0.0.0", int(cfg["port"])), Handler)
     httpd.daemon_threads = True
     log.info("Serving on port %s", cfg["port"])
+    # `docker restart` sends SIGTERM: save the shared crossword before going.
+    signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=httpd.shutdown, daemon=True).start())
     httpd.serve_forever()
+    shared.flush()
 

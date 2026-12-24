@@ -9,7 +9,7 @@
   {% set big = pz.crossword and pz.crossword.size > 5 %}
   <div class="pz-cols{% if big %} pz-big{% endif %}">
     {% if pz.crossword %}{% set cw = pz.crossword %}
-    <div class="pz-cross" data-date="{{ issue.date }}">
+    <div class="pz-cross" data-date="{{ issue.date }}" data-puzzle="{{ grid_signature(cw) }}">
       <h3 class="pz-head">{{ "The Daily Crossword" if big else "The Daily Mini" }}</h3>
       <p class="pz-sub">Tap a square to type. Tap it again, or the clue bar, to switch between across and down.</p>
       <div class="cw-wrap">
@@ -28,6 +28,17 @@
         </div>
       </div>
       <p class="cw-actions"><button type="button" data-act="check">Check</button><button type="button" data-act="reveal">Reveal</button><button type="button" data-act="clear">Clear</button><span class="cw-msg" aria-live="polite"></span></p>
+      <div class="cw-share" hidden>
+        <form class="cw-join">
+          <span><b>Solve it together.</b> Enter the same code on both devices to share one grid.</span>
+          <span class="cw-row"><button type="button" data-share="start">Get a code</button>
+          <span>or</span>
+          <input name="code" maxlength="8" size="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Your partner's code">
+          <button type="submit">Link</button></span>
+        </form>
+        <p class="cw-linked"><span>Shared puzzle <b class="cw-code"></b></span> <span class="cw-who" aria-live="polite"></span> <button type="button" data-share="stop">Unlink</button></p>
+        <p class="cw-share-msg" aria-live="polite"></p>
+      </div>
     </div>
     {% endif %}
     {% set tvs = trivia_questions(pz) %}

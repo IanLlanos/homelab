@@ -6,10 +6,10 @@ from ebooklib import epub
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from . import extras, news, puzzles, weekend
+from . import extras, news, puzzles, shared, weekend
 from .settings import PACKAGE_DIR, data_dir
 
-STATIC_VERSION = "14"
+STATIC_VERSION = "15"
 
 
 def _dt(value, tz):
@@ -176,6 +176,7 @@ def make_env(cfg):
                        showtime=showtime)
     env.globals.update(weekend_days=weekend.by_day)
     env.globals.update(cfg=cfg, static_version=STATIC_VERSION, trivia_questions=puzzles.questions,
+                       grid_signature=lambda cw: shared.signature(cw)[0],
                        season=lambda d: extras.season(date.fromisoformat(d)),
                        moon=lambda d: extras.moon(datetime.combine(date.fromisoformat(d), time(12), tzinfo=cfg["tz"])),
                        moon_svg=lambda m, size=64: Markup(extras.moon_svg(m, size)))

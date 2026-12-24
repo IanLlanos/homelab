@@ -16,7 +16,7 @@ os.environ["PAPER_DATA"] = str(TMP / "data")
 os.environ["PAPER_CONFIG"] = str(TMP / "config.json")
 (TMP / "config.json").write_text(json.dumps({"token": "secret-token", "port": 18790}))
 
-from paper import auth, build, extras, location, mailer, news, puzzles, render, scheduler, server, settings, weather, weekend  # noqa: E402
+from paper import auth, build, extras, location, mailer, news, puzzles, render, scheduler, server, settings, shared, weather, weekend  # noqa: E402
 from tests import fakes  # noqa: E402
 
 MODULES = (news, weather, location, puzzles, extras, weekend)
@@ -875,6 +875,102 @@ class TestServer(ServerBase):
                     break
                 data += part
         self.assertIn(b" 401 ", data.split(b"\r\n", 1)[0])
+
+
+class TestSharedCrossword(ServerBase):
+    def setUp(self):
+        super().setUp()
+        shared._games.clear()
+        build.build(self.cfg)
+        self.day = build.issue_dates()[0].isoformat()
+
+    def post(self, path, body, headers=None):
+        code, raw = self.req("/api/crossword/" + path, json.dumps(body).encode(),
+                             {"Content-Type": "application/json", **(headers or {})})
+        return code, json.loads(raw)
+
+    def put(self, code, who, cells, **more):
+        return self.post(f"{code}/{self.day}", {"who": who, "tab": who + "tab", "cells": cells, **more})
+
+    def listen(self, code, who):
+        resp = urllib.request.urlopen(
+            f"{self.base}/api/crossword/{code}/{self.day}/stream?who={who}&tab={who}tab", timeout=10)
+        self.addCleanup(resp.close)
+
+        def until(kind):
+            while True:
+                line = resp.readline()
+                self.assertTrue(line, "stream ended")
+                if line.startswith(b"data: "):
+                    event = json.loads(line[6:])
+                    if event["type"] == kind:
+                        return event
+        return until
+
+    def test_two_devices_share_a_grid_live(self):
+        code = self.post("start", {})[1]["code"]
+        self.assertRegex(code, r"^[A-Z]{4}$")
+        self.assertEqual(self.post("join", {"code": " " + code.lower()}), (200, {"code": code}))
+        self.assertEqual(self.post("join", {"code": "AAAA"})[0], 404)
+        first = self.listen(code, "annie")
+        self.assertEqual(first("grid")["cells"], [])
+        self.assertEqual(self.put(code, "annie", [[0, "Q", 0]])[1]["cells"], [[0, "Q", "annie", 1]])
+        self.assertEqual(first("cells")["cells"], [[0, "Q", "annie", 1]])
+        second = self.listen(code, "bobby")
+        self.assertEqual(second("grid")["cells"], [[0, "Q", "annie", 1]])
+        self.put(code, "bobby", [[1, "Z", 0]], at=2, dir="down")
+        self.assertEqual(first("cells")["cells"], [[1, "Z", "bobby", 2]])
+        while True:
+            spot = [(p["at"], p["dir"]) for p in first("here")["pages"] if p["who"] == "bobby"]
+            if spot == [(2, "down")]:
+                break
+        # Another code is another grid.
+        other = self.post("start", {})[1]["code"]
+        self.assertEqual(self.listen(other, "carol")("grid")["cells"], [])
+
+    def test_offline_letters_do_not_overwrite_newer_ones(self):
+        code = self.post("start", {})[1]["code"]
+        self.put(code, "annie", [[0, "A", 0]])
+        # Bobby typed over square 0 before seeing Annie's letter, and filled an empty one.
+        got = self.put(code, "bobby", [[0, "B", 0], [1, "C", 0]], late=True)[1]["cells"]
+        self.assertEqual([c[:3] for c in got], [[0, "A", "annie"], [1, "C", "bobby"]])
+        # While connected, the last letter typed wins.
+        got = self.put(code, "bobby", [[0, "B", 0]])[1]["cells"]
+        self.assertEqual(got[0][:3], [0, "B", "bobby"])
+
+    def test_survives_a_restart_and_a_rebuild(self):
+        code = self.post("start", {})[1]["code"]
+        self.put(code, "annie", [[3, "K", 0]])
+        shared.flush()
+        shared._games.clear()
+        build.build(self.cfg, force=True)
+        self.assertEqual(self.listen(code, "annie")("grid")["cells"], [[3, "K", "annie", 1]])
+
+    def test_page_that_leaves_is_signed_off(self):
+        code = self.post("start", {})[1]["code"]
+        events = shared.listen(code, self.day, "annie", "tab1", beat=0.01)
+        game = shared._games[(code, self.day)]
+        self.assertIn("tab1", game.pages)
+        with mock.patch.object(shared, "QUIET", -1):
+            self.assertNotIn("beat", [e["type"] for e in events])
+        self.assertEqual(game.pages, {})
+        shared.listen(code, self.day, "annie", "tab2").close()  # closed before anything was sent
+        self.assertEqual(game.pages, {})
+
+    def test_refusals(self):
+        code = self.post("start", {})[1]["code"]
+        for cells in ([[9999, "A", 0]], [[-1, "A", 0]], [[0, "AB", 0]], [[0, "<", 0]], [[0]], "x", [[True, "A", 0]]):
+            self.assertEqual(self.put(code, "annie", cells)[0], 400, cells)
+        self.assertEqual(self.put("ZZZZZ", "annie", [])[0], 404)
+        self.assertEqual(self.post(f"{code}/2020-01-01", {"who": "annie", "tab": "tab1"})[0], 404)
+        self.assertEqual(self.req("/api/crossword/start", b"{}", {"Content-Type": "text/plain"})[0], 400)
+        # From outside, everything needs the sign-in.
+        auth.set_password("correct horse")
+        remote = {"X-Paper-Remote": "1"}
+        self.assertEqual(self.post("start", {}, remote)[0], 401)
+        self.assertEqual(self.req(f"/api/crossword/{code}/{self.day}/stream?who=annie&tab=tab1", headers=remote)[0], 401)
+        cookie = {**remote, "Cookie": f"{auth.COOKIE}={auth.new_session()}"}
+        self.assertEqual(self.post("join", {"code": code}, cookie)[0], 200)
 
 
 if __name__ == "__main__":
