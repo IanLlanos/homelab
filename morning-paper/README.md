@@ -20,6 +20,7 @@ One Python container (`python:3.12-slim`, about 100 MB of RAM, capped at 256 MB)
 - **Odds & Ends** (`paper/extras.py`): the Picture of the Day and "From Our Archives" (On This Day) from Wikipedia's featured feed, the Word of the Day from Wiktionary and the Quote of the Day from Wikiquote. When those can't be reached, the word and quote come from `paper/puzzle_data/miscellany.json`. Set `miscellany` to `false` to leave the page out.
 - **Amusements (the Plex Theatre):** what's newly arrived and coming soon, from the Sonarr and Radarr calendars, set as vintage theatre ads. Needs `sonarr.api_key` and/or `radarr.api_key` (Settings > General in each app); without them the page is left out. Test with `docker exec morning-paper python -m paper extras`.
 - **This Weekend in Dallas** (`paper/weekend.py`): Thursday to Sunday, while you're home, the week's things-to-do guides from CultureMap Dallas and the Dallas Observer are read and their events listed by day, with links. Set `weekend_guide` to `false` to leave it out.
+- **English only** (`paper/language.py`): AP's Google News feed mixes in its Spanish stories, so stories in another language are left out before the paper is laid out. A big one still gets in, in English: when three or more English outlets are running it and the paper doesn't have it yet, it's printed from AP, NPR, PBS, Reuters, Politico, The Guardian or Axios if they have it, and otherwise machine-translated (headline and opening paragraphs, marked "Translated from Spanish") with [MyMemory](https://mymemory.translated.net/), free and without an account. At most 6 headlines are looked up and 2 stories added per build. Set `english_only` or `translate_big_stories` to `false` to turn either off.
 - **Also reported by:** when several outlets run the same story, it's printed once and the others are listed under it (with links on the story page). Matching is cautious: headlines that differ in a place or name ("shooting in Deep Ellum" / "in Oak Cliff") stay separate.
 - **The lead story** is the national story with a photo that the most outlets carried. Podcast episodes and radio segments never lead.
 - **Masthead dress:** seasonal ornaments beside the motto ribbon (snowflakes, holly, flowers, sun, leaves, pumpkins), and on holidays a greeting on the ribbon. An "EXTRA!" banner tops the lead when four or more outlets carry the story.
@@ -165,6 +166,8 @@ twistflix.ddns.net:8443 {
 | `miscellany` | `true` | The Odds & Ends page |
 | `weekend_guide` | `true` | This Weekend in Dallas, Thursday to Sunday at home |
 | `skip_sports` | `true` | Leave out sports stories (games, teams, sports outlets) |
+| `english_only` | `true` | Leave out stories in other languages |
+| `translate_big_stories` | `true` | Print a big foreign-language story in English instead of leaving it out |
 | `sonarr`, `radarr` | `{"url": "http://host.docker.internal:8989" / ":7878", "api_key": ""}` | The Plex Theatre listings |
 | `public_url` | `https://twistflix.ddns.net:8443` | Where links in the email point |
 | `extra_feeds` | `[]` | More feeds: `{"section": "tech", "name": "Example", "kind": "rss", "url": "https://..."}` |

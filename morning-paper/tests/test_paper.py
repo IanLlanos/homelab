@@ -16,7 +16,7 @@ os.environ["PAPER_DATA"] = str(TMP / "data")
 os.environ["PAPER_CONFIG"] = str(TMP / "config.json")
 (TMP / "config.json").write_text(json.dumps({"token": "secret-token", "port": 18790}))
 
-from paper import auth, build, extras, location, mailer, news, puzzles, render, scheduler, server, settings, shared, weather, weekend  # noqa: E402
+from paper import auth, build, extras, language, location, mailer, news, puzzles, render, scheduler, server, settings, shared, weather, weekend  # noqa: E402
 from tests import fakes  # noqa: E402
 
 MODULES = (news, weather, location, puzzles, extras, weekend)
@@ -591,6 +591,114 @@ class TestRoundThree(Base):
         wed = date(2026, 12, 9)
         build.build(self.cfg, day=wed, force=True)
         self.assertNotIn("This Weekend in", (build.issues_dir() / wed.isoformat() / "index.html").read_text(encoding="utf-8"))
+
+class TestLanguage(Base):
+    # Headlines AP's feed put in the paper in December 2026.
+    SPANISH = [
+        "¿Cómo ver la última superluna del año?",
+        "Trump dice que EEUU e Israel no tienen “ningún plan inmediato” para otra acción militar contra Irán",
+        "El Senado confirma a más de 100 nominados de Trump antes de perder la mayoría republicana",
+        "Corte Suprema de Ohio ratifica veto a terapia hormonal y bloqueadores de pubertad para menores",
+        "¿Por qué importa Nvidia? Es un pilar de la IA, de Wall Street y de la economía de EEUU",
+        "Burnham planea abolir Cámara de los Lores dentro de plan de reformas a 10 años para el Reino Unido",
+        "Rusia y Ucrania intercambian 502 prisioneros cada uno en un acuerdo supervisado por enviados de EEUU",
+        "Corea del Sur dice que Corea del Norte lanzó un proyectil no identificado hacia el mar",
+        "Falso testimonio y registros inventados: jueces de EEUU denuncian un patrón de engaño del ICE",
+        "Policía de San Francisco muerte de una mujer a manos de un agente fronterizo fuera de servicio",
+        "Zelenskyy advierte a sus socios que no readmitan a Rusia mientras Trump le pide \"hacer un trato\"",
+        "Nueva ley en Japón prohíbe que la princesa sea emperatriz. Sus seguidores protestan en las calles",
+        "JD Vance dice a líderes corporativos que Trump “ganó” el debate migratorio",
+        "En conferencia de fin de año, Putin presume la posición rusa en Ucrania y su arsenal nuclear",
+        "Thomas Markle se declara inocente en Los Ángeles de cargos por material de abuso sexual infantil",
+        "Corte Suprema de EEUU parece poco dispuesta a impedir deportaciones a terceros países",
+    ]
+    ENGLISH = [
+        "Los Angeles County DA Files Charges Over 30-Foot Mountain of Trash in the Mojave Desert",
+        "Human rights experts urge Oman to call off deportation of Guantánamo Yemenis",
+        "What drove 2026’s extraordinary heat and storms? El Niño is only part of the answer.",
+        "Top Chef star cooks up 2 new concepts for Ritz-Carlton Las Colinas",
+        "Secretary-General António Guterres bids farewell to the U.N. 'deeply troubled'",
+        "This Is What Happens When Women Read by Julianna Glasse review – the evangelical who swapped the Bible for De Beauvoir",
+        "El Niños can trigger disease outbreaks. Can surveillance get ahead of it?",
+        "Liberals eye El-Sayed presidential bid",
+        "Eat this: Bocados de Mar at Puerto Cocina, a 6-bite holiday treat, plus wine",
+        "OpenAI: Smooth four-dimensional Poincaré conjecture disproved [pdf]",
+        "Conservative and far-right parties win Spain’s national election, defeating Sánchez",
+        "At this Dallas tamalada, community is as important as the cooking",
+        "FC Dallas to Face Cruz Azul, Monterrey and Santos Laguna in 2027 Leagues Cup Phase One",
+        "Granville Arts Center |",
+        "Casa de la Luz reopens", "Dallas' Día de los Muertos parade returns",
+    ]
+    BODY = ["El Senado confirmó el viernes a más de cien nominados del presidente. La votación se celebró antes de "
+            "que los republicanos perdieran la mayoría en la cámara alta."]
+
+    def item(self, title, source="AP", **kw):
+        return dict({"section": "national", "source": source, "title": title, "summary": "", "gnews": True,
+                     "link": f"https://example.org/es/{abs(hash(title)) % 9999}", "paragraphs": [], "image": None,
+                     "published": "2026-12-20T09:00:00+00:00"}, **kw)
+
+    def setUp(self):
+        super().setUp()
+        self.since = datetime.now(timezone.utc) - timedelta(hours=36)
+
+    def big(self, outlets, english=(), translation="The Senate confirms more than 100 Trump nominees before losing the Republican majority"):
+        found = [self.item("Senate confirms over 100 Trump nominees as Republican majority nears its end", o) for o in outlets]
+        items = [self.item(self.SPANISH[2])] + list(english)
+        with mock.patch.object(language, "_translate_chunk", lambda text, code: translation), \
+                mock.patch.object(news, "fetch_feed", lambda feed, cfg, since: found):
+            return language.english_only(items, self.cfg, self.since)
+
+    def test_real_headlines(self):
+        for title in self.SPANISH:
+            self.assertEqual(language.detect(title), "es", title)
+        for title in self.ENGLISH + [t for lst in fakes.SAMPLE.values() for t in lst]:
+            self.assertEqual(language.detect(title), "en", title)
+        self.assertEqual(language.detect("Президент подписал новый закон"), "other")
+        self.assertEqual(language.detect("Le président annonce une réforme des retraites dans les prochains mois"), "fr")
+
+    def test_article_outweighs_the_headline(self):
+        self.assertEqual(language.story_language(self.item("Cien años de soledad y el amor", paragraphs=fakes.PARAS)), "en")
+        self.assertEqual(language.story_language(self.item("Senado confirma nominados", paragraphs=self.BODY)), "es")
+
+    def test_small_story_is_left_out(self):
+        self.assertEqual(self.big(["KXAN", "CNN"]), [])
+
+    def test_big_story_uses_an_english_original(self):
+        got = self.big(["CNN", "KXAN", "AP News"])
+        self.assertEqual([(i["source"], i.get("translated")) for i in got], [("AP", None)])
+        self.assertTrue(got[0]["title"].startswith("Senate confirms"))
+
+    def test_big_story_already_in_the_paper(self):
+        mine = self.item("Senate confirms 100 Trump nominees before Republican majority ends", "NPR")
+        self.assertEqual(self.big(["CNN", "KXAN", "AP News"], [mine]), [mine])
+
+    def test_big_story_is_translated(self):
+        got = self.big(["CNN", "KXAN", "WFAA"])
+        self.assertEqual(got[0]["translated"], "es")
+        got[0]["paragraphs"] = self.BODY * 2
+        with mock.patch.object(language, "_translate_chunk", lambda text, code: "The Senate confirmed them on Friday."):
+            language.finish({"national": got})
+        self.assertIn("The Senate confirmed", got[0]["paragraphs"][0])
+        self.assertFalse(got[0]["translated_part"])
+        result = build.build(self.cfg, force=True)
+        issue = json.loads((build.issues_dir() / result["date"] / "issue.json").read_text())
+        story = issue["sections"][1]["stories"][0]
+        story.update(got[0])
+        folder = build.issues_dir() / "again"
+        folder.mkdir()
+        render.write_issue(issue, self.cfg, folder)
+        self.assertIn("Translated from Spanish", (folder / "index.html").read_text())
+        self.assertIn("Original headline", (folder / f"story-{story['id']}.html").read_text())
+
+    def test_service_down_leaves_it_out(self):
+        with mock.patch.object(language, "_translate_chunk", side_effect=RuntimeError("used up")):
+            self.assertEqual(language.english_only([self.item(self.SPANISH[0])], self.cfg, self.since), [])
+
+    def test_disguised_story_dropped_after_full_text(self):
+        chosen = {"national": [self.item("Senado confirma nominados", paragraphs=self.BODY), self.item("Kept", paragraphs=fakes.PARAS)]}
+        language.finish(chosen)
+        self.assertEqual([s["title"] for s in chosen["national"]], ["Kept"])
+
 
 class TestPuzzles(Base):
     def test_crossword_is_full_and_consistent(self):

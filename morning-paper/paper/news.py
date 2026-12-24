@@ -14,7 +14,7 @@ import feedparser
 import requests
 import trafilatura
 
-from . import settings
+from . import language, settings
 
 log = logging.getLogger("paper.news")
 
@@ -551,6 +551,8 @@ def gather(feeds, cfg, now):
     _save_cache(cache, now)
     if cfg.get("skip_sports", True):
         items = [i for i in items if not is_sports(i)]
+    if cfg.get("english_only", True):
+        items = language.english_only(items, cfg, since)
     return items, errors, stale
 
 
@@ -722,6 +724,11 @@ def add_full_text(chosen, cfg):
 
     with ThreadPoolExecutor(max_workers=cfg["fetch_workers"]) as pool:
         list(pool.map(work, stories))
+    if cfg.get("english_only", True):
+        language.finish(chosen)
+        for story in stories:
+            if story.get("translated"):
+                story["summary"] = lede(story["paragraphs"])
     # A two-word "headline" with nothing behind it ("India") is a topic page.
     for key, lst in chosen.items():
         chosen[key] = [s for s in lst if s.get("summary") or s.get("paragraphs") or len(s["title"].split()) > 3]
