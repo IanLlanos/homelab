@@ -327,7 +327,7 @@ html.eink.dark { --paper: #000; --ink: #fff; --muted: #ddd; --rule: #fff; --hair
 .cw-cell.cw-on { background: color-mix(in srgb, var(--accent) 12%, var(--paper)); }
 .cw-cell.cw-cur { background: color-mix(in srgb, var(--accent) 30%, var(--paper)); }
 .cw-cell.cw-wrong input { color: var(--accent); text-decoration: line-through; }
-.cw-done .cw-cell input { color: var(--ink); }
+.cw-done .cw-cell:not(.cw-theirs) input { color: var(--ink); }
 .cw-clues { flex: 1; min-width: 0; display: grid; gap: 10px; font-size: 15px; }
 .cw-clues h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
 .cw-clues ol { list-style: none; margin: 0; padding: 0; }
@@ -394,6 +394,30 @@ html.eink.dark { --paper: #000; --ink: #fff; --muted: #ddd; --rule: #fff; --hair
   .cw-solved { --cell: 22px; }
   .cw-letter { font-size: 12px; line-height: 22px; }
 }
+/* The shared crossword: your partner writes in blue. */
+.cw-share { --theirs: #24508f; margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid var(--hair); font-size: 15px; }
+.cw-join, .cw-row, .cw-linked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; }
+.cw-share [hidden], .cw-share[hidden] { display: none; }
+.cw-join input { width: 6.5em; font: 700 16px/1 "Body", Georgia, serif; letter-spacing: .14em; text-transform: uppercase; text-align: center;
+  color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 0; padding: 7px 6px; -webkit-appearance: none; appearance: none; }
+.cw-join input::placeholder { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.cw-code { letter-spacing: .18em; font-size: 18px; margin-left: 4px; }
+.cw-who { font-style: italic; color: var(--muted); }
+.cw-who.cw-here { color: var(--theirs); }
+.cw-share-msg { font-style: italic; color: var(--accent); margin: 8px 0 0; }
+.cw-share-msg:empty { display: none; }
+.cw-share-msg a { text-decoration: underline; }
+.cw-cell.cw-theirs:not(.cw-wrong) input { color: #24508f; }
+.cw-cell.cw-other-word:not(.cw-on) { background: color-mix(in srgb, #24508f 10%, var(--paper)); }
+.cw-cell.cw-other { box-shadow: inset 0 0 0 2px #24508f; }
+html.dark .cw-share { --theirs: #9cbcf0; }
+html.dark .cw-cell.cw-theirs:not(.cw-wrong) input { color: #9cbcf0; }
+html.dark .cw-cell.cw-other-word:not(.cw-on) { background: color-mix(in srgb, #9cbcf0 16%, #2a2722); }
+html.dark .cw-cell.cw-other { box-shadow: inset 0 0 0 2px #9cbcf0; }
+html.eink .cw-share { --theirs: var(--ink); }
+html.eink .cw-cell.cw-theirs input { color: var(--ink); font-style: italic; }
+html.eink .cw-cell.cw-other-word:not(.cw-on) { background: var(--paper); }
+html.eink .cw-cell.cw-other { box-shadow: inset 0 0 0 2px var(--ink); }
 html.dark .cw-grid { background: var(--hair); border-color: var(--hair); }
 html.dark .cw-cell { background: #2a2722; }
 html.dark .cw-block { background: #070706; }
