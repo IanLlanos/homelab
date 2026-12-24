@@ -70,7 +70,7 @@
     <figure class="lead-photo"><img src="{{ lead.image }}" alt="" loading="eager" referrerpolicy="no-referrer" onerror="paperNoPhoto(this)" onload="if(this.naturalWidth&lt;60)paperNoPhoto(this)"></figure>
     {% endif %}
     <div class="lead-text">
-      <p class="byline">{{ lead.source }}{% if lead.author %} · {{ lead.author }}{% endif %}{% if lead.published %} · {{ lead.published|when }}{% endif %}</p>
+      <p class="byline">{{ lead.source }}{% if lead.translated %} · Translated from {{ lead.translated|language }}{% endif %}{% if lead.author %} · {{ lead.author }}{% endif %}{% if lead.published %} · {{ lead.published|when }}{% endif %}</p>
       {{ also.line(lead) }}
       {% set paras = lead.paragraphs or [] %}
       {% if paras %}
@@ -95,7 +95,7 @@
     {% if top.image %}<figure><img src="{{ top.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="paperNoPhoto(this)" onload="if(this.naturalWidth&lt;60)paperNoPhoto(this)"></figure>{% endif %}
     <div>
       <h3 class="feature-head"><a href="/issue/{{ issue.date }}/story-{{ top.id }}.html">{{ top.title }}</a></h3>
-      <p class="byline">{{ top.source }}{% if top.published %} · {{ top.published|when }}{% endif %}</p>
+      <p class="byline">{{ top.source }}{% if top.translated %} · Translated from {{ top.translated|language }}{% endif %}{% if top.published %} · {{ top.published|when }}{% endif %}</p>
       {{ also.line(top) }}
       {% if top.summary %}<p>{{ top.summary }}</p>{% endif %}
     </div>
@@ -104,7 +104,7 @@
     {% for s in sec.stories[1:] %}
     <article class="story">
       <h4><a href="/issue/{{ issue.date }}/story-{{ s.id }}.html">{{ s.title }}</a></h4>
-      <p class="byline">{{ s.source }}{% if s.published %} · {{ s.published|when }}{% endif %}</p>
+      <p class="byline">{{ s.source }}{% if s.translated %} · Translated from {{ s.translated|language }}{% endif %}{% if s.published %} · {{ s.published|when }}{% endif %}</p>
       {{ also.line(s) }}
       {% if s.summary %}<p>{{ s.summary }}</p>{% endif %}
     </article>

@@ -6,7 +6,7 @@ from ebooklib import epub
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from . import extras, news, puzzles, shared, weekend
+from . import extras, language, news, puzzles, shared, weekend
 from .settings import PACKAGE_DIR, data_dir
 
 STATIC_VERSION = "15"
@@ -180,6 +180,7 @@ def make_env(cfg):
                        season=lambda d: extras.season(date.fromisoformat(d)),
                        moon=lambda d: extras.moon(datetime.combine(date.fromisoformat(d), time(12), tzinfo=cfg["tz"])),
                        moon_svg=lambda m, size=64: Markup(extras.moon_svg(m, size)))
+    env.filters.update(language=lambda code: language.NAMES.get(code, code))
     env.filters.update(isotime=lambda v: datetime.fromisoformat(v) if v else None)
     return env
 
@@ -297,7 +298,8 @@ def write_epub(issue, cfg, path):
         parts = [f"<h1>{html.escape(sec['title'])}</h1>"]
         for s in sec["stories"]:
             parts.append(f"<h2>{html.escape(s['title'])}</h2>")
-            parts.append(f"<p class='meta'>{html.escape(s['source'])}</p>")
+            meta = s["source"] + (f" · Translated from {language.NAMES[s['translated']]}" if s.get("translated") else "")
+            parts.append(f"<p class='meta'>{html.escape(meta)}</p>")
             paras = s.get("paragraphs") or ([s["summary"]] if s.get("summary") else [])
             parts.extend(f"<p>{html.escape(p)}</p>" for p in paras)
             parts.append(f"<p class='meta'><a href='{html.escape(s['link'])}'>Original story</a></p>")

@@ -46,6 +46,10 @@ DEFAULTS = {
     "weekend_guide": True,
     # Leave out sports stories (game coverage, teams, sports outlets).
     "skip_sports": True,
+    # Leave out stories in other languages (AP's feed mixes in its Spanish ones).
+    "english_only": True,
+    # Print a big one anyway, in English: from an English original, or translated.
+    "translate_big_stories": True,
     # The Plex Theatre listings. Each needs its API key (Settings > General in
     # Sonarr and Radarr). Leave a key empty to leave that half out.
     "sonarr": {"url": "http://host.docker.internal:8989", "api_key": ""},
